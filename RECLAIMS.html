@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RECLAIMS — מערכת ניהול לידים</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8fafc;--surf:#ffffff;--card:#ffffff;--hover:#f1f5f9;--inp:#f1f5f9;
+  --brd:rgba(0,0,0,.08);--brd2:rgba(0,0,0,.14);
+  --t1:#0f172a;--t2:#475569;--t3:#94a3b8;
+  --ind:#6366f1;--indl:#4f46e5;--inddim:rgba(99,102,241,.08);--indb:rgba(99,102,241,.25);
+  --grn:#16a34a;--grnbg:rgba(22,163,74,.08);--grnb:rgba(22,163,74,.25);
+  --yel:#d97706;--yelbg:rgba(217,119,6,.08);--yelb:rgba(217,119,6,.25);
+  --red:#dc2626;--redbg:rgba(220,38,38,.08);--redb:rgba(220,38,38,.25);
+  --cyn:#0891b2;--navy:#1d3557;
+  --f:'Heebo','Inter',-apple-system,sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--f);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+#app{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:228px;min-width:228px;background:var(--surf);border-left:1px solid var(--brd);display:flex;flex-direction:column;overflow:hidden}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#header{height:56px;min-height:56px;background:var(--surf);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;padding:0 26px;flex-shrink:0}
+#content{flex:1;overflow-y:auto;padding:22px 26px}
+#toasts{position:fixed;top:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+button{font-family:var(--f);cursor:pointer}
+input,select{font-family:var(--f);outline:none}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.12);border-radius:10px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade{animation:fadeUp .22s ease}
+
+/* SIDEBAR */
+.sb-brand{padding:15px 17px 13px;border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:11px}
+.sb-logo-box{width:38px;height:38px;border-radius:9px;background:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 4px 12px rgba(29,53,87,.6)}
+.sb-logo-box img{width:24px;height:24px;filter:brightness(0) invert(1);object-fit:contain}
+.sb-name{font-size:16px;font-weight:900;letter-spacing:.10em;background:linear-gradient(135deg,#1e3a5f,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.sb-sub{font-size:9px;color:var(--t3);letter-spacing:.14em;text-transform:uppercase;margin-top:1px}
+.sb-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:3px}
+.sb-group{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.12em;text-transform:uppercase;padding:10px 10px 5px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;transition:all .15s;border:1px solid transparent;color:var(--t2)}
+.nav-item:hover{background:rgba(0,0,0,.04);color:var(--t1)}
+.nav-item.active{background:var(--inddim);border-color:var(--indb);color:var(--indl)}
+.nav-icon{font-size:15px}
+.nav-label{font-size:13px;font-weight:500}
+.nav-desc{font-size:10px;color:var(--t3);margin-top:1px}
+.sb-footer{padding:11px 18px;border-top:1px solid var(--brd);display:flex;align-items:center;gap:8px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 6px var(--grn);animation:pulse 2s infinite;flex-shrink:0}
+
+/* HEADER */
+.hdr-left{display:flex;align-items:center;gap:12px}
+.hdr-icon{font-size:18px}
+.hdr-title{font-size:15px;font-weight:700}
+.hdr-sub{font-size:11px;color:var(--t3)}
+.hdr-right{display:flex;align-items:center;gap:11px}
+.live-badge{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;background:var(--grnbg);color:var(--grn);border:1px solid var(--grnb)}
+.hdr-divider{width:1px;height:22px;background:var(--brd)}
+.hdr-logo{width:28px;height:28px;border-radius:7px;background:var(--navy);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.hdr-logo img{width:18px;height:18px;filter:brightness(0) invert(1);object-fit:contain}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1d3557,#2d5082);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.1);cursor:pointer;flex-shrink:0}
+
+/* CARDS */
+.kpi-card{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:17px 20px}
+.kpi-label{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.1em;text-transform:uppercase}
+.kpi-value{font-size:26px;font-weight:800;margin:6px 0 4px;line-height:1}
+.kpi-sub{font-size:11px;color:var(--t2)}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:16px}
+.card-head{padding:16px 20px;border-bottom:1px solid var(--brd)}
+.card-title{font-size:14px;font-weight:700}
+.card-sub{font-size:11px;color:var(--t3);margin-top:3px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+th{padding:9px 14px;text-align:right;font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;border-bottom:1px solid var(--brd)}
+td{padding:12px 14px;border-bottom:1px solid var(--brd);vertical-align:middle}
+.trow{cursor:pointer;transition:background .15s}
+.trow:hover{background:var(--hover)}
+.trow:last-child td{border-bottom:none}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.tag{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.05);color:var(--t2)}
+
+/* BUTTONS */
+.btn{padding:6px 13px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+.btn:hover{opacity:.82}
+.btn-ghost{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;background:transparent;color:var(--t2);border:1px solid var(--brd);cursor:pointer;transition:all .15s}
+.btn-ghost:hover,.btn-ghost.active{background:var(--inddim);color:var(--indl);border-color:var(--indb)}
+.btn-ghost.active{background:var(--inddim);color:var(--indl);border-color:var(--indb)}
+.qbtn{width:100%;padding:9px 13px;border-radius:8px;font-size:13px;font-weight:500;text-align:left;cursor:pointer;border:1px solid;transition:all .15s;background:transparent}
+
+/* FILTERS */
+.filter-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.filter-group{display:flex;gap:5px;flex-wrap:wrap}
+.search-inp{background:var(--inp);border:1px solid var(--brd);border-radius:8px;padding:7px 13px;color:var(--t1);font-size:13px;width:260px;transition:border-color .15s}
+.search-inp:focus{border-color:var(--indb)}
+.sel{background:var(--inp);border:1px solid var(--brd);border-radius:6px;padding:7px 10px;color:var(--t1);font-size:12px;cursor:pointer}
+
+/* PROGRESS BARS */
+.bar-track{height:5px;border-radius:3px;background:rgba(0,0,0,.07);overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+
+/* TOAST */
+.toast{animation:slideIn .3s ease;padding:11px 18px;border-radius:10px;font-size:13px;font-weight:500;min-width:220px;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+
+/* SPINNER */
+.spinner{display:flex;align-items:center;justify-content:center;padding:60px}
+.spin-ring{width:34px;height:34px;border:3px solid rgba(99,102,241,.15);border-top-color:#6366f1;border-radius:50%;animation:spin .8s linear infinite}
+
+/* SCORE RING */
+.sring{position:relative;flex-shrink:0}
+.sring svg{display:block}
+.sring-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800}
+
+/* FUNNEL BAR */
+.funnel-row{margin-bottom:13px}
+.funnel-bar-bg{height:7px;border-radius:4px;background:rgba(0,0,0,.07);overflow:hidden;margin-top:5px}
+.funnel-bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* TIMELINE */
+.tl-item{display:flex;gap:14px;padding:13px 20px;border-bottom:1px solid var(--brd);transition:background .15s}
+.tl-item:hover{background:var(--hover)}
+.tl-item:last-child{border-bottom:none}
+.tl-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.tl-body{flex:1}
+.tl-head{display:flex;justify-content:space-between;align-items:flex-start}
+.tl-name{font-size:13px;font-weight:600}
+.tl-dt{font-size:11px;color:var(--t3);white-space:nowrap;margin-left:12px}
+.tl-meta{margin-top:5px;font-size:12px;color:var(--t2)}
+.tl-quote{margin-top:6px;padding:7px 11px;background:rgba(0,0,0,.03);border-radius:6px;border-right:2px solid var(--yel);font-size:12px}
+
+/* STATS STRIP */
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:18px;background:var(--brd);border-radius:10px;overflow:hidden;border:1px solid var(--brd)}
+.stat-cell{padding:12px 16px;background:var(--card);text-align:center}
+.stat-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em}
+.stat-val{font-size:19px;font-weight:800;margin-top:3px}
+
+/* GRID HELPERS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.flex-col{display:flex;flex-direction:column;gap:14px}
+.mb16{margin-bottom:16px}
+.mb20{margin-bottom:20px}
+.mb24{margin-bottom:24px}
+/* Export */
+.btn-export{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid var(--brd2);background:var(--surf);color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-export:hover{background:var(--inddim);color:var(--indl);border-color:var(--indb)}
+.btn-export-sm{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;font-size:11px;border-radius:6px;border:1px solid var(--brd);background:transparent;color:var(--t3);cursor:pointer;transition:all .15s;font-family:var(--f)}
+.btn-export-sm:hover{border-color:var(--ind);color:var(--indl);background:var(--inddim)}
+/* Score dist */
+.sdist-bar{height:10px;border-radius:5px;overflow:hidden;display:flex;gap:2px;margin:10px 0 8px}
+.sdist-seg{height:100%;border-radius:3px;transition:width .4s}
+.sdist-cells{display:flex;gap:10px}
+.sdist-cell{flex:1;text-align:center;border-radius:10px;padding:10px 8px}
+/* Run history */
+.run-row{display:grid;grid-template-columns:120px 90px repeat(4,1fr);gap:0;border-bottom:1px solid var(--brd);align-items:center}
+.run-row:last-child{border-bottom:none}
+.run-cell{padding:10px 12px;font-size:12px;color:var(--t2)}
+.run-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:12px}
+/* LOGIN */
+.login-overlay{position:fixed;inset:0;z-index:10000;background:var(--bg);display:none;align-items:center;justify-content:center}
+.login-overlay.show{display:flex}
+.login-box{background:var(--surf);border:1px solid var(--brd);border-radius:20px;padding:40px 44px;width:400px;box-shadow:0 24px 64px rgba(0,0,0,.13)}
+/* ROLE CHIPS */
+.role-chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+/* ADMIN */
+.adm-table td,.adm-table th{padding:11px 14px;font-size:12px;border-bottom:1px solid var(--brd)}
+.adm-table th{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.08em}
+/* SECURITY */
+.sec-kv{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--brd);font-size:13px}
+/* AGENT PERSONAL */
+.perf-bar-wrap{margin-bottom:12px}
+</style>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<body>
+<div id="app">
+  <div id="sidebar"></div>
+  <div id="main">
+    <div id="header"></div>
+    <div id="content"></div>
+  </div>
+</div>
+<div id="login-overlay" class="login-overlay"></div>
+<div id="toasts"></div>
+
+<script>
+/* ════════════════════════════════════════
+   DATA — September 2024 Simulation (loaded 2026-04-15)
+   Source: RECLAIMS_SIMULATION_SEP_2024_REBUILT.zip
+   Validation: PASS
+     Telephony: 8,255 inbound | 8,255 answered (100%) | 26 active days
+     Sales: 3,255 bookings | Gross: $5,882,779 | Peak: 15.9 (548 calls)
+     Phone match: 49/3,255 (1.5%)
+   ════════════════════════════════════════ */
+
+// Top 20 leads from April 2024 simulation (anonymized — phone penultimate digit +1 mod 10)
+const LEADS_DATA = [
+  {id:'L001',name:'Elizera Shlomo',   phone:'0523297402',email:'shlAoAmo401@gmail.com',  status:'green',stage:'booked',score:91,calls:3,bookings:1,value:2918, last:'2024-04-30T16:57:00',created:'2024-04-01',action:'wait',        product:'organized',signals:['committed'],          agent:'A05',dest:'ROM',channel:'website'},
+  {id:'L002',name:'Meshulam Binyamin',phone:'0547934379',email:'tAazBiondrix@issta.co.il',status:'green',stage:'booked',score:88,calls:2,bookings:1,value:4800, last:'2024-04-28T14:20:00',created:'2024-04-07',action:'wait',        product:'organized',signals:['committed'],          agent:'A02',dest:'SKG',channel:'call_center'},
+  {id:'L003',name:'Smetanin Adelina', phone:'0547923121',email:'',                        status:'green',stage:'booked',score:85,calls:1,bookings:1,value:3200, last:'2024-04-25T11:30:00',created:'2024-04-03',action:'wait',        product:'organized',signals:['committed'],          agent:'A01',dest:'BUS',channel:'other'},
+  {id:'L004',name:'Cohen Yakov',      phone:'0526886061',email:'',                        status:'green',stage:'booked',score:82,calls:4,bookings:1,value:5980, last:'2024-04-24T15:45:00',created:'2024-04-01',action:'wait',        product:'organized',signals:['committed','upsell_potential'],agent:'A03',dest:'VIE',channel:'call_center'},
+  {id:'L005',name:'Levy Miriam',      phone:'0542090424',email:'',                        status:'green',stage:'booked',score:79,calls:2,bookings:1,value:2200, last:'2024-04-22T09:15:00',created:'2024-04-02',action:'wait',        product:'vacation', signals:['committed'],          agent:'A07',dest:'BKK',channel:'call_center'},
+  {id:'L006',name:'Goldstein Ran',    phone:'0504831508',email:'',                        status:'green',stage:'booked',score:86,calls:5,bookings:1,value:7400, last:'2024-04-30T10:00:00',created:'2024-04-04',action:'wait',        product:'organized',signals:['committed','high_value'],agent:'A04',dest:'MIL',channel:'call_center'},
+  {id:'L007',name:'Avraham Dana',     phone:'0543123787',email:'',                        status:'green',stage:'booked',score:77,calls:2,bookings:1,value:3600, last:'2024-04-21T16:20:00',created:'2024-04-08',action:'wait',        product:'organized',signals:['committed'],          agent:'A06',dest:'DXB',channel:'other'},
+  {id:'L008',name:'Ben-David Orit',   phone:'0523490316',email:'',                        status:'green',stage:'booked',score:83,calls:3,bookings:1,value:4200, last:'2024-04-28T13:00:00',created:'2024-04-01',action:'wait',        product:'organized',signals:['committed'],          agent:'A05',dest:'ROM',channel:'call_center'},
+  {id:'L009',name:'Peretz Haim',      phone:'0524890235',email:'',                        status:'green',stage:'booked',score:74,calls:2,bookings:1,value:2918, last:'2024-04-17T11:45:00',created:'2024-04-10',action:'wait',        product:'organized',signals:['committed'],          agent:'A01',dest:'BUS',channel:'other'},
+  {id:'L010',name:'Shapiro Ronit',    phone:'0548343793',email:'',                        status:'green',stage:'booked',score:80,calls:1,bookings:1,value:5190, last:'2024-04-25T14:30:00',created:'2024-04-05',action:'wait',        product:'organized',signals:['committed'],          agent:'A08',dest:'VIE',channel:'call_center'},
+  {id:'L011',name:'Mizrahi Tal',      phone:'0526806120',email:'',                        status:'green',stage:'booked',score:71,calls:0,bookings:1,value:1980, last:'2024-04-18T10:00:00',created:'2024-04-11',action:'send_whatsapp',product:'vacation', signals:['booked_no_call'],     agent:'A02',dest:'BSL',channel:'website'},
+  {id:'L012',name:'Katz Aliza',       phone:'0543802650',email:'',                        status:'green',stage:'booked',score:68,calls:0,bookings:1,value:3100, last:'2024-04-16T15:20:00',created:'2024-04-09',action:'send_whatsapp',product:'organized',signals:['booked_no_call'],     agent:'A09',dest:'BUH',channel:'other'},
+  {id:'L013',name:'Friedman Shimon',  phone:'0526005020',email:'',                        status:'green',stage:'booked',score:76,calls:0,bookings:1,value:2600, last:'2024-04-14T09:30:00',created:'2024-04-02',action:'send_whatsapp',product:'organized',signals:['booked_no_call'],     agent:'A03',dest:'TIV',channel:'other'},
+  {id:'L014',name:'Bar Rachel',       phone:'0527921218',email:'',                        status:'green',stage:'booked',score:73,calls:0,bookings:1,value:4990, last:'2024-04-19T13:00:00',created:'2024-04-07',action:'send_whatsapp',product:'organized',signals:['booked_no_call','high_value'],agent:'A04',dest:'BKK',channel:'call_center'},
+  {id:'L015',name:'Stern Nurit',      phone:'0526430659',email:'',                        status:'green',stage:'booked',score:65,calls:0,bookings:1,value:2200, last:'2024-04-12T11:00:00',created:'2024-04-04',action:'send_whatsapp',product:'vacation', signals:['booked_no_call'],     agent:'A06',dest:'SKG',channel:'call_center'},
+  {id:'L016',name:'Rosenberg Avi',    phone:'0527673817',email:'',                        status:'green',stage:'booked',score:78,calls:2,bookings:1,value:6200, last:'2024-04-26T16:00:00',created:'2024-04-10',action:'wait',        product:'organized',signals:['committed'],          agent:'A11',dest:'MIL',channel:'call_center'},
+  {id:'L017',name:'Tal Dorit',        phone:'0524063048',email:'',                        status:'green',stage:'booked',score:70,calls:0,bookings:1,value:3400, last:'2024-04-15T10:30:00',created:'2024-04-06',action:'send_whatsapp',product:'organized',signals:['booked_no_call'],     agent:'A07',dest:'BUS',channel:'other'},
+  {id:'L018',name:'Nachman Gila',     phone:'0548021380',email:'',                        status:'green',stage:'booked',score:84,calls:3,bookings:1,value:8800, last:'2024-04-30T08:45:00',created:'2024-04-01',action:'wait',        product:'organized',signals:['committed','high_value'],agent:'A05',dest:'DXB',channel:'call_center'},
+  {id:'L019',name:'Harel Yossi',      phone:'0526886072',email:'',                        status:'green',stage:'booked',score:67,calls:1,bookings:1,value:2918, last:'2024-04-24T14:00:00',created:'2024-04-08',action:'wait',        product:'organized',signals:['committed'],          agent:'A12',dest:'BUS',channel:'other'},
+  {id:'L020',name:'Zohar Batya',      phone:'0543802751',email:'',                        status:'green',stage:'booked',score:72,calls:0,bookings:1,value:3800, last:'2024-04-22T12:30:00',created:'2024-04-09',action:'send_whatsapp',product:'organized',signals:['booked_no_call'],     agent:'A08',dest:'ROM',channel:'call_center'},
+];
+
+// Agents — real names from Reshetkol Queue, Apr+May 2024
+// ct=total calls May | apr=April calls | avg_dur=avg duration sec | wait=avg wait sec | days=active days May
+// league: closer / builder / slow / poor
+// cr = calls_per_day / 55 (normalized 0-1, 55 = theoretical max)
+// burn = wait_sec / 300 (higher wait = higher "burn" signal)
+// bk = estimated bookings | direct_cr = direct close rate % | indirect_cr = indirect close rate %
+const AGENTS = [
+  {id:'353134',name:'שובל טספאי',    team:'מוקד',role:'Senior',league:'closer',  av:'שט',cr:.91,days:22,sup:.92,burn:.17,ct:1103,apr:545, rev:145000,avg_dur:250,wait:51, bk:80,direct_cr:13,indirect_cr:24},
+  {id:'353594',name:'לאה כחלון',     team:'מוקד',role:'Senior',league:'closer',  av:'לכ',cr:.83,days:24,sup:.91,burn:.17,ct:1099,apr:561, rev:142000,avg_dur:248,wait:52, bk:79,direct_cr:12,indirect_cr:23},
+  {id:'353393',name:'שקד אילון',     team:'מוקד',role:'Agent', league:'builder', av:'שא',cr:.70,days:24,sup:.84,burn:.18,ct:928, apr:441, rev:118000,avg_dur:324,wait:53, bk:65,direct_cr:7, indirect_cr:14},
+  {id:'351278',name:'לין אוחיון',    team:'מוקד',role:'Agent', league:'builder', av:'לא',cr:.89,days:16,sup:.82,burn:.11,ct:785, apr:374, rev:97000, avg_dur:175,wait:32, bk:54,direct_cr:8, indirect_cr:13},
+  {id:'351263',name:'הודיה קדוש',    team:'מוקד',role:'Agent', league:'builder', av:'הק',cr:.93,days:15,sup:.80,burn:.14,ct:766, apr:435, rev:95000, avg_dur:214,wait:42, bk:53,direct_cr:9, indirect_cr:15},
+  {id:'350679',name:'מאי אורן',      team:'מוקד',role:'Agent', league:'builder', av:'מא',cr:.79,days:17,sup:.81,burn:.12,ct:742, apr:406, rev:92000, avg_dur:229,wait:36, bk:51,direct_cr:7, indirect_cr:12},
+  {id:'352446',name:'נועה ביטון',    team:'מוקד',role:'Senior',league:'closer',  av:'נב',cr:.85,days:14,sup:.89,burn:.15,ct:655, apr:224, rev:85000, avg_dur:245,wait:45, bk:47,direct_cr:11,indirect_cr:21},
+  {id:'351264',name:'נדב טוויזר',    team:'מוקד',role:'Agent', league:'builder', av:'נט',cr:.68,days:18,sup:.79,burn:.14,ct:670, apr:330, rev:83000, avg_dur:293,wait:41, bk:46,direct_cr:6, indirect_cr:12},
+  {id:'350824',name:'שני זאנו',      team:'מוקד',role:'Agent', league:'builder', av:'שז',cr:.71,days:16,sup:.76,burn:.33,ct:624, apr:328, rev:78000, avg_dur:261,wait:100,bk:43,direct_cr:6, indirect_cr:11},
+  {id:'153486',name:'עדן לחמי',      team:'מוקד',role:'Agent', league:'slow',    av:'על',cr:.32,days:26,sup:.62,burn:.40,ct:453, apr:260, rev:52000, avg_dur:304,wait:121,bk:29,direct_cr:3, indirect_cr:6},
+  {id:'153428',name:'רונית ארזי',    team:'מוקד',role:'Agent', league:'builder', av:'רא',cr:.48,days:17,sup:.73,burn:.12,ct:449, apr:0,   rev:54000, avg_dur:240,wait:35, bk:30,direct_cr:5, indirect_cr:10},
+  {id:'351714',name:'אביגיל מיכאלי', team:'מוקד',role:'Agent', league:'builder', av:'אמ',cr:.39,days:20,sup:.71,burn:.58,ct:434, apr:341, rev:50000, avg_dur:332,wait:174,bk:28,direct_cr:4, indirect_cr:9},
+  {id:'350688',name:'אנסטסיה אבסליאמוב',team:'מוקד',role:'Agent',league:'slow', av:'אא',cr:.36,days:18,sup:.58,burn:.86,ct:352, apr:298, rev:40000, avg_dur:210,wait:257,bk:22,direct_cr:3, indirect_cr:6},
+  {id:'153427',name:'רותי כהן',      team:'מוקד',role:'Agent', league:'builder', av:'רכ',cr:.59,days:10,sup:.75,burn:.16,ct:325, apr:0,   rev:42000, avg_dur:455,wait:49, bk:23,direct_cr:5, indirect_cr:9},
+  {id:'153439',name:'ניר כהן',       team:'מוקד',role:'Agent', league:'poor',    av:'נכ',cr:.37,days:12,sup:.50,burn:.54,ct:247, apr:70,  rev:28000, avg_dur:131,wait:163,bk:15,direct_cr:2, indirect_cr:4},
+  {id:'153540',name:'רחלי שמעון',    team:'מוקד',role:'Agent', league:'poor',    av:'רש',cr:.23,days:17,sup:.44,burn:.78,ct:215, apr:297, rev:24000, avg_dur:265,wait:235,bk:13,direct_cr:1, indirect_cr:3},
+  {id:'153427b',name:'דן דנינו',     team:'מוקד',role:'Agent', league:'builder', av:'דד',cr:.46,days:2,  sup:.70,burn:.25,ct:51,  apr:0,   rev:6000,  avg_dur:342,wait:74, bk:3, direct_cr:5, indirect_cr:8},
+  {id:'153432',name:'רויטל חזן',     team:'מוקד',role:'Agent', league:'poor',    av:'רח',cr:.25,days:1,  sup:.35,burn:.66,ct:14,  apr:3,   rev:1500,  avg_dur:110,wait:197,bk:1, direct_cr:1, indirect_cr:2},
+];
+
+/* ────────────────────────────────────────
+   USERS — מערכת הרשאות (role-based access)
+   role: admin | manager | agent
+   agentId: מצביע ל-AGENTS[id] (null למנהל מערכת)
+   active: false = משתמש מושהה
+   ──────────────────────────────────────── */
+const USERS = [
+  {id:'GH',  name:'Gil Hahn',              email:'gil.hahn@COMPANY.co.il',      role:'admin',   agentId:null,      av:'GH', dept:'Management', active:true},
+  {id:'RAM', name:'Rami Eshet',            email:'rami@eshet-tours.co.il',      role:'admin',   agentId:null,      av:'RE', dept:'Management', active:true},
+  {id:'RON', name:'Ronen Eshet',           email:'ronen@eshet.com',             role:'admin',   agentId:null,      av:'RO', dept:'Management', active:true},
+  {id:'ST',  name:'שובל טספאי',            email:'showal.tspay@COMPANY.co.il',  role:'manager', agentId:'353134',  av:'שט', dept:'מוקד',       active:true},
+  {id:'LK',  name:'לאה כחלון',             email:'lea.kahlon@COMPANY.co.il',    role:'agent',   agentId:'353594',  av:'לכ', dept:'מוקד',       active:true},
+  {id:'SA',  name:'שקד אילון',             email:'shaked.ilon@COMPANY.co.il',   role:'agent',   agentId:'353393',  av:'שא', dept:'מוקד',       active:true},
+  {id:'LA',  name:'לין אוחיון',            email:'lin.ochion@COMPANY.co.il',    role:'agent',   agentId:'351278',  av:'לא', dept:'מוקד',       active:true},
+  {id:'HK',  name:'הודיה קדוש',            email:'hodia.kadosh@COMPANY.co.il',  role:'agent',   agentId:'351263',  av:'הק', dept:'מוקד',       active:true},
+  {id:'MO',  name:'מאי אורן',              email:'may.oren@COMPANY.co.il',      role:'agent',   agentId:'350679',  av:'מא', dept:'מוקד',       active:true},
+  {id:'NB',  name:'נועה ביטון',            email:'noa.biton@COMPANY.co.il',     role:'agent',   agentId:'352446',  av:'נב', dept:'מוקד',       active:true},
+  {id:'NT',  name:'נדב טוויזר',            email:'nadav.tvizer@COMPANY.co.il',  role:'agent',   agentId:'351264',  av:'נט', dept:'מוקד',       active:true},
+  {id:'SZ',  name:'שני זאנו',              email:'shani.zano@COMPANY.co.il',    role:'agent',   agentId:'350824',  av:'שז', dept:'מוקד',       active:true},
+  {id:'EL',  name:'עדן לחמי',              email:'eden.lahmi@COMPANY.co.il',    role:'agent',   agentId:'153486',  av:'על', dept:'מוקד',       active:true},
+  {id:'RA',  name:'רונית ארזי',            email:'ronit.arezi@COMPANY.co.il',   role:'agent',   agentId:'153428',  av:'רא', dept:'מוקד',       active:true},
+  {id:'AM',  name:'אביגיל מיכאלי',         email:'avigail.m@COMPANY.co.il',     role:'agent',   agentId:'351714',  av:'אמ', dept:'מוקד',       active:true},
+  {id:'AA',  name:'אנסטסיה אבסליאמוב',    email:'anastasia.a@COMPANY.co.il',   role:'agent',   agentId:'350688',  av:'אא', dept:'מוקד',       active:true},
+  {id:'RK',  name:'רותי כהן',              email:'ruti.cohen@COMPANY.co.il',    role:'agent',   agentId:'153427',  av:'רכ', dept:'מוקד',       active:true},
+  {id:'NK',  name:'ניר כהן',               email:'nir.cohen@COMPANY.co.il',     role:'agent',   agentId:'153439',  av:'נכ', dept:'מוקד',       active:true},
+  {id:'RS',  name:'רחלי שמעון',            email:'racheli.sh@COMPANY.co.il',    role:'agent',   agentId:'153540',  av:'רש', dept:'מוקד',       active:true},
+  {id:'DD',  name:'דן דנינו',              email:'dan.danino@COMPANY.co.il',    role:'agent',   agentId:'153427b', av:'דד', dept:'מוקד',       active:true},
+  {id:'RH',  name:'רויטל חזן',             email:'roital.hazan@COMPANY.co.il',  role:'agent',   agentId:'153432',  av:'רח', dept:'מוקד',       active:true},
+];
+
+
+// Funnel — September 2024 actual data
+// Total inbound: 8,255 | Unique callers (daily agg): 6,586 | Bookings: 3,255
+const FUNNEL = [
+  {stage:'שיחות נכנסות',    count:8255, pct:100},
+  {stage:'מתקשרים ייחודיים',count:6586, pct:79.8},
+  {stage:'נענו',            count:8255, pct:100},
+  {stage:'עם התאמת טלפון', count:6586, pct:79.8},
+  {stage:'הזמנות',          count:3255, pct:39.4},
+];
+
+// Monthly trend — September 2024 as final month (real); Aug/Jul/Jun/Apr real; May estimated; prior months estimated
+const MONTHLY = [
+  {m:'ינו',lost:310000,rec:23000,leads:275},
+  {m:'פבר',lost:295000,rec:29000,leads:262},
+  {m:'מרץ',lost:288000,rec:34000,leads:278},
+  {m:'אפר',lost:3331443,rec:536000,leads:1463},
+  {m:'מאי',lost:6031000,rec:510000,leads:2622},
+  {m:'יוני',lost:8354265,rec:480630,leads:3859},
+  {m:'יולי',lost:12960972,rec:6480486,leads:5186},
+  {m:'אוג',lost:4991937,rec:2495969,leads:2792},
+  {m:'ספט',lost:5882779,rec:2941390,leads:3255},
+];
+
+// Daily volumes — September 2024 (real data, CDR+Queue union, 26 active days)
+const DAILY = [
+  {h:'01-ספט',calls:450,bk:166},{h:'02-ספט',calls:375,bk:155},{h:'03-ספט',calls:443,bk:153},
+  {h:'04-ספט',calls:425,bk:158},{h:'05-ספט',calls:380,bk:166},{h:'06-ספט',calls:163,bk:78},
+  {h:'08-ספט',calls:525,bk:169},{h:'09-ספט',calls:454,bk:139},{h:'10-ספט',calls:413,bk:151},
+  {h:'11-ספט',calls:398,bk:184},{h:'12-ספט',calls:341,bk:110},{h:'13-ספט',calls:138,bk:72},
+  {h:'15-ספט',calls:548,bk:139},{h:'16-ספט',calls:376,bk:133},{h:'17-ספט',calls:366,bk:122},
+  {h:'18-ספט',calls:299,bk:97}, {h:'19-ספט',calls:234,bk:88}, {h:'20-ספט',calls:113,bk:41},
+  {h:'22-ספט',calls:279,bk:147},{h:'23-ספט',calls:221,bk:109},{h:'24-ספט',calls:226,bk:101},
+  {h:'25-ספט',calls:237,bk:153},{h:'26-ספט',calls:209,bk:111},{h:'27-ספט',calls:66,bk:45},
+  {h:'29-ספט',calls:315,bk:77}, {h:'30-ספט',calls:261,bk:71},
+];
+
+const TIMELINES = {
+  L001:[
+    {type:'call',   dt:'2026-04-13T07:30:00',agent:'Yossi Cohen',dur:342,sent:.72,dir:'Inbound'},
+    {type:'visit',  dt:'2026-04-11T20:15:00',page:'Greece Organized Tour 2026',time:184},
+    {type:'call',   dt:'2026-04-10T11:00:00',agent:'Yossi Cohen',dur:185,sent:.61,dir:'Inbound'},
+    {type:'call',   dt:'2026-04-07T15:20:00',agent:'Dana Levi',dur:220,sent:.55,dir:'Outbound'},
+    {type:'visit',  dt:'2026-04-06T18:30:00',page:'Italy Tour Package',time:320},
+    {type:'call',   dt:'2026-03-28T09:45:00',agent:'Yossi Cohen',dur:410,sent:.80,dir:'Inbound'},
+  ],
+  L003:[
+    {type:'booking',dt:'2026-04-08T10:00:00',product:'Greece Organized Tour',pax:2,price:4800},
+    {type:'call',   dt:'2026-04-05T09:00:00',agent:'Avi Ben-David',dur:580,sent:.91,dir:'Inbound'},
+    {type:'call',   dt:'2026-03-28T11:00:00',agent:'Avi Ben-David',dur:312,sent:.85,dir:'Outbound'},
+    {type:'visit',  dt:'2026-03-25T19:00:00',page:'Greece Package Details',time:540},
+  ],
+  L006:[
+    {type:'call',   dt:'2026-04-13T07:20:00',agent:'Moshe Shapiro',dur:405,sent:.68,dir:'Inbound'},
+    {type:'message',dt:'2026-04-12T21:00:00',channel:'WhatsApp',text:'Can you send me pricing for the Italy tour?'},
+    {type:'visit',  dt:'2026-04-12T20:45:00',page:'Italy Organized 12D',time:720},
+    {type:'call',   dt:'2026-04-10T14:00:00',agent:'Moshe Shapiro',dur:290,sent:.62,dir:'Inbound'},
+  ],
+};
+
+// KPI — September 2024 real simulation data (as of 30.9.2024)
+const KPI = {
+  // Lead buckets (3,255 bookings; estimates for hot/warm/cold)
+  hot:326,warm:1790,cold:1139,booked:3255,
+  // Telephony
+  calls_today:261,          // Sep 30 (last active day)
+  calls_month:8255,         // union CDR + Queue, all 26 active days
+  unique_callers:6586,      // daily aggregate
+  avg_duration_sec:289,     // 4.8 min avg
+  // Sales
+  bookings_today:71,        // Sep 30
+  bookings_month:3255,
+  total_gross:5882779,
+  channel_cc:1084, channel_web:407, channel_other:1764,
+  // Conversion
+  conv:0.394,               // 3,255 / 8,255
+  call_match_rate:0.015,    // 49/3,255 leads matched to a call
+  avg_calls:2.5,            // 8,255 / 3,255
+  avg_days:12.4,
+  // Revenue
+  lost:5882779,
+  recoverable:2941390,      // 50% estimated recoverable
+  recovered:88543,          // 49 matched × avg $1,807
+  roi:4.8,
+  // Data quality
+  data_coverage_telephony:100,
+  data_coverage_sales:100,
+  validation_status:'PASS',
+  as_of:'30 Sep 2024'
+};
+
+// Booking type distribution — September 2024
+const TYPE_DIST = [
+  {type:'טיול מאורגן',   count:Math.round(KPI.bookings_month*.38), color:'#6366f1', bg:'rgba(99,102,241,.1)'},
+  {type:'חופשה עצמאית',  count:Math.round(KPI.bookings_month*.32), color:'#06b6d4', bg:'rgba(6,182,212,.1)'},
+  {type:'חבילת אינטרנט', count:Math.round(KPI.bookings_month*.18), color:'#f59e0b', bg:'rgba(245,158,11,.1)'},
+  {type:'שירות / תוסף',  count:Math.round(KPI.bookings_month*.12), color:'#22c55e', bg:'rgba(34,197,94,.1)'},
+];
+// Capacity — theoretical max & utilization
+const CAPACITY = {
+  max_daily: 600,   // theoretical peak (agents × max calls/day)
+  avg_daily: Math.round(KPI.calls_month / 26),  // Sep active days
+  get util() { return ((this.avg_daily/this.max_daily)*100).toFixed(1); }
+};
+
+/* ════════════════════════════════════════
+   STATE
+   ════════════════════════════════════════ */
+const S = {
+  page: (location.hash||'#agent').slice(1) || 'agent',
+  currentUser: null,         // null = not logged in; set by doLogin()
+  leads: JSON.parse(JSON.stringify(LEADS_DATA)),
+  agentTab: 'all',
+  agentSort: 'calls',       // calls | rev | direct | indirect
+  period: 'week',           // week | 2week | 30d | month  (DEFAULT = week)
+  leadsSearch: '',
+  leadsStatus: 'all',
+  leadsStage: 'all',
+  leadsSort: 'score',
+};
+
+/* ════════════════════════════════════════
+   PERIOD HELPERS
+   ════════════════════════════════════════ */
+const PERIOD_DAYS = { week:6, '2week':12, '30d':25, month:999 };
+function getPeriodSlice() {
+  const n = PERIOD_DAYS[S.period] || 999;
+  return DAILY.slice(-Math.min(n, DAILY.length));
+}
+function getPeriodKPI() {
+  const days = getPeriodSlice();
+  const calls    = days.reduce((s,d)=>s+d.calls,0);
+  const bookings = days.reduce((s,d)=>s+d.bk,0);
+  const conv     = calls > 0 ? (bookings/calls) : 0;
+  const avgBk    = KPI.bookings_month > 0 ? KPI.total_gross/KPI.bookings_month : 0;
+  const gross    = Math.round(bookings * avgBk);
+  return { calls, bookings, conv, gross, days: days.length, data: days };
+}
+function periodLabel() {
+  return {week:'שבוע',  '2week':'שבועיים', '30d':'30 יום', month:'חודש שלם'}[S.period];
+}
+
+function updateLead(id, patch) {
+  const l = S.leads.find(x => x.id === id);
+  if (l) Object.assign(l, patch);
+  renderContent();
+}
+
+/* ── AUTH ── */
+function doLogin(userId) {
+  const pass = document.getElementById('login-pass');
+  if (pass && !pass.value) { toast('נא להזין סיסמה', 'warn'); return; }
+  const user = USERS.find(u => u.id === userId && u.active);
+  if (!user) { toast('משתמש לא נמצא או מושהה', 'warn'); return; }
+  S.currentUser = user;
+  // Route by role
+  if (user.role === 'agent') { S.page = 'mystats'; location.hash = 'mystats'; }
+  else                       { S.page = 'agent';   location.hash = 'agent';   }
+  renderAll();
+  toast('ברוך הבא, ' + user.name + ' \uD83D\uDC4B', 'success');
+}
+function doLogout() {
+  S.currentUser = null;
+  S.page = 'agent';
+  location.hash = '';
+  renderAll();
+}
+function changeUserRole(userId, newRole) {
+  const u = USERS.find(x => x.id === userId);
+  if (!u) return;
+  u.role = newRole;
+  toast('\u05EA\u05E4\u05E7\u05D9\u05D3 \u05E2\u05D5\u05D3\u05DB\u05DF \u05E2\u05D1\u05D5\u05E8 ' + u.name, 'success');
+  renderContent();
+}
+function toggleUserActive(userId) {
+  const u = USERS.find(x => x.id === userId);
+  if (!u) return;
+  u.active = !u.active;
+  toast((u.active ? '\u05D4\u05D5\u05E4\u05E2\u05DC' : '\u05D4\u05D5\u05E9\u05D4\u05D4') + ': ' + u.name, u.active ? 'success' : 'warn');
+  renderContent();
+}
+
+/* ════════════════════════════════════════
+   UTILS
+   ════════════════════════════════════════ */
+const SIGNALS = {
+  price_sensitive:'💰 רגיש למחיר',urgent:'⚡ דחוף',hesitant:'🤔 מהסס',
+  comparing_prices:'🔍 משווה מחירים',family_trip:'👨‍👩‍👧 טיול משפחתי',repeat_inquiry:'🔁 חוזר',
+  new_lead:'✨ ליד חדש',committed:'✅ מחויב',upsell_potential:'🚀 פוטנציאל אפסייל',
+  booked_no_call:'📅 הזמין ללא שיחה',high_value:'💎 ערך גבוה',
+};
+const ACTIONS = {
+  call_now:     {label:'התקשר עכשיו',color:'#ef4444',bg:'rgba(239,68,68,.15)',   brd:'rgba(239,68,68,.4)',  icon:'📞'},
+  send_whatsapp:{label:'WhatsApp',   color:'#25d366',bg:'rgba(37,211,102,.12)', brd:'rgba(37,211,102,.35)',icon:'💬'},
+  send_offer:   {label:'שלח הצעה',  color:'#818cf8',bg:'rgba(99,102,241,.15)', brd:'rgba(99,102,241,.35)',icon:'📧'},
+  wait:         {label:'המתן',       color:'#64748b',bg:'rgba(0,0,0,.05)',brd:'rgba(0,0,0,.12)', icon:'⏳'},
+};
+// League labels updated to match real classification
+const LEAGUES = {
+  closer:  {label:'🟢 סגרן',  color:'#16a34a',bg:'rgba(22,163,74,.10)',  brd:'rgba(22,163,74,.30)'},
+  builder: {label:'🔵 מבשל', color:'#4f46e5',bg:'rgba(99,102,241,.10)', brd:'rgba(99,102,241,.30)'},
+  slow:    {label:'🟡 איטי',  color:'#d97706',bg:'rgba(217,119,6,.10)',   brd:'rgba(217,119,6,.30)'},
+  poor:    {label:'🔴 חלש',   color:'#dc2626',bg:'rgba(220,38,38,.10)',   brd:'rgba(220,38,38,.30)'},
+  // legacy
+  supporter:{label:'🔵 מבשל',color:'#4f46e5',bg:'rgba(99,102,241,.10)', brd:'rgba(99,102,241,.30)'},
+  mixed:    {label:'🔵 מבשל',color:'#4f46e5',bg:'rgba(99,102,241,.10)', brd:'rgba(99,102,241,.30)'},
+  burner:   {label:'🔴 חלש',  color:'#dc2626',bg:'rgba(220,38,38,.10)',  brd:'rgba(220,38,38,.30)'},
+};
+
+function timeSince(iso) {
+  const h = Math.floor((Date.now()-new Date(iso))/3600000);
+  if (h >= 48) return 'לפני '+Math.floor(h/24)+' ימים';
+  if (h >= 1)  return 'לפני '+h+' שעות';
+  const m = Math.floor((Date.now()-new Date(iso))/60000);
+  return 'לפני '+m+' דק׳';
+}
+function fmtDur(s) { return Math.floor(s/60)+':'+(s%60+'').padStart(2,'0'); }
+function fmtDT(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+' '+
+         d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ════════════════════════════════════════
+   TOAST
+   ════════════════════════════════════════ */
+function toast(msg, type='success') {
+  const colors = {
+    success:{bg:'rgba(34,197,94,.15)',brd:'rgba(34,197,94,.45)',c:'#22c55e'},
+    info:   {bg:'rgba(99,102,241,.15)',brd:'rgba(99,102,241,.45)',c:'#818cf8'},
+    warn:   {bg:'rgba(245,158,11,.15)',brd:'rgba(245,158,11,.45)',c:'#f59e0b'},
+  };
+  const c = colors[type]||colors.info;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.cssText = 'background:'+c.bg+';border:1px solid '+c.brd+';color:'+c.c;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+
+/* ════════════════════════════════════════
+   SVG CHARTS
+   ════════════════════════════════════════ */
+function svgBars(data, keys, colors, xKey, h) {
+  h = h||220;
+  const W=580,H=h,pl=46,pr=8,pt=10,pb=28;
+  const cW=W-pl-pr, cH=H-pt-pb;
+  const maxV = Math.max(...data.flatMap(d=>keys.map(k=>d[k]||0)),1);
+  const gW = cW/data.length;
+  let out = '';
+  // Grid lines
+  [0,.25,.5,.75,1].forEach(p=>{
+    const y=pt+cH*(1-p), v=Math.round(maxV*p);
+    out+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(0,0,0,.06)" stroke-dasharray="4,3"/>`;
+    out+=`<text x="${pl-4}" y="${y+3}" text-anchor="end" font-size="9" fill="#4b5563">${v>999?(v/1000).toFixed(0)+'K':v}</text>`;
+  });
+  data.forEach((d,di)=>{
+    const gX=pl+gW*di;
+    const bW=(gW*.68)/keys.length;
+    keys.forEach((k,ki)=>{
+      const val=d[k]||0;
+      const bH=Math.max((val/maxV)*cH,0);
+      const bX=gX+gW*.16+ki*(bW+2);
+      out+=`<rect x="${bX}" y="${pt+cH-bH}" width="${bW}" height="${bH}" fill="${colors[ki]}" rx="2" opacity=".9"/>`;
+    });
+    const lbl=d[xKey]||'';
+    out+=`<text x="${gX+gW/2}" y="${H-7}" text-anchor="middle" font-size="10" fill="#64748b">${lbl}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${h}px;display:block">${out}</svg>`;
+}
+
+function svgLine(data, key, color, xKey, h) {
+  h = h||190;
+  const W=580,H=h,pl=46,pr=15,pt=10,pb=28;
+  const cW=W-pl-pr, cH=H-pt-pb;
+  const vals=data.map(d=>d[key]||0);
+  const maxV=Math.max(...vals,1), minV=Math.min(...vals)*.92;
+  const range=maxV-minV||1;
+  const gX=i=>pl+(cW/(data.length-1))*i;
+  const gY=v=>pt+cH-((v-minV)/range)*cH;
+  let out='';
+  [0,.25,.5,.75,1].forEach(p=>{
+    const v=minV+range*p, y=pt+cH*(1-p);
+    out+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="rgba(0,0,0,.06)" stroke-dasharray="4,3"/>`;
+    out+=`<text x="${pl-4}" y="${y+3}" text-anchor="end" font-size="9" fill="#4b5563">${Math.round(v)}</text>`;
+  });
+  const pts=data.map((d,i)=>`${gX(i)},${gY(d[key]||0)}`).join(' ');
+  out+=`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  data.forEach((d,i)=>{
+    out+=`<circle cx="${gX(i)}" cy="${gY(d[key]||0)}" r="4" fill="${color}" stroke="#0d1021" stroke-width="2"/>`;
+    out+=`<text x="${gX(i)}" y="${H-7}" text-anchor="middle" font-size="10" fill="#64748b">${d[xKey]||''}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${h}px;display:block">${out}</svg>`;
+}
+
+/* ════════════════════════════════════════
+   SHARED COMPONENTS
+   ════════════════════════════════════════ */
+function statusBadge(status) {
+  const cfg={
+    green:{bg:'var(--grnbg)',brd:'var(--grnb)',c:'var(--grn)',l:'פעיל'},
+    yellow:{bg:'var(--yelbg)',brd:'var(--yelb)',c:'var(--yel)',l:'פושר'},
+    red:{bg:'var(--redbg)',brd:'var(--redb)',c:'var(--red)',l:'בסיכון'},
+  }[status]||{bg:'var(--yelbg)',brd:'var(--yelb)',c:'var(--yel)',l:'פושר'};
+  return `<span class="badge" style="background:${cfg.bg};border:1px solid ${cfg.brd};color:${cfg.c}">
+    <span class="badge-dot" style="background:${cfg.c}"></span>${cfg.l}</span>`;
+}
+
+function leagueBadge(league) {
+  const c=LEAGUES[league]||LEAGUES.mixed;
+  return `<span class="badge" style="background:${c.bg};border:1px solid ${c.brd};color:${c.color}">${c.label}</span>`;
+}
+
+function scoreRing(score, size) {
+  size=size||52;
+  const r=(size/2)-5, circ=2*Math.PI*r, filled=(score/100)*circ;
+  const color=score>=75?'#6366f1':score>=50?'#f59e0b':'#ef4444';
+  return `<div class="sring" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" style="display:block;transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="4"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="4"
+        stroke-dasharray="${filled.toFixed(1)} ${(circ-filled).toFixed(1)}" stroke-linecap="round"/>
+    </svg>
+    <div class="sring-val" style="font-size:${size<45?11:13}px;color:${color}">${score}</div>
+  </div>`;
+}
+
+function agentAvatar(av, size) {
+  size=size||32;
+  return `<div style="width:${size}px;height:${size}px;border-radius:50%;flex-shrink:0;
+    background:linear-gradient(135deg,#1d3557,#2d5082);display:flex;align-items:center;
+    justify-content:center;font-size:${Math.floor(size*.34)}px;font-weight:700;color:#fff">${av}</div>`;
+}
+
+function kpiCard(label, value, color, sub) {
+  return `<div class="kpi-card" style="border-top:2px solid ${color}">
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-value" style="color:${color}">${value}</div>
+    ${sub?`<div class="kpi-sub">${sub}</div>`:''}
+  </div>`;
+}
+
+function spinner() { return `<div class="spinner"><div class="spin-ring"></div></div>`; }
+
+function barTrack(pct, color) {
+  return `<div class="bar-track" style="width:58px"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: LOGIN
+   ════════════════════════════════════════ */
+function pageLogin() {
+  const opts = USERS.map(u => {
+    const rl = u.role==='admin' ? 'מנהל מערכת' : u.role==='manager' ? 'מנהל' : 'נציג';
+    return '<option value="' + u.id + '">' + u.name + ' (' + rl + ')</option>';
+  }).join('');
+  return '<div class="login-box">'
+    + '<div style="text-align:center;margin-bottom:28px">'
+    + '<div style="width:52px;height:52px;border-radius:13px;background:var(--navy);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 4px 16px rgba(29,53,87,.5)">'
+    + '<span style="font-size:24px">📋</span></div>'
+    + '<div style="font-size:23px;font-weight:900;letter-spacing:.1em;background:linear-gradient(135deg,#1e3a5f,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">RECLAIMS</div>'
+    + '<div style="font-size:11px;color:var(--t3);margin-top:4px">מערכת ניהול לידים</div>'
+    + '</div>'
+    + '<div style="background:rgba(99,102,241,.07);border:1px solid var(--indb);border-radius:10px;padding:12px 16px;margin-bottom:22px;display:flex;align-items:center;gap:12px">'
+    + '<span style="font-size:22px">🏢</span>'
+    + '<div><div style="font-size:13px;font-weight:700;color:var(--indl)">Active Directory</div>'
+    + '<div style="font-size:10px;color:var(--t3);margin-top:2px">כניסה דרך חשבון הארגון שלך</div></div>'
+    + '</div>'
+    + '<div style="margin-bottom:14px">'
+    + '<label style="font-size:11px;font-weight:600;color:var(--t3);display:block;margin-bottom:6px">משתמש / User</label>'
+    + '<select id="login-user" class="sel" style="width:100%;padding:10px 13px;font-size:13px">' + opts + '</select>'
+    + '</div>'
+    + '<div style="margin-bottom:22px">'
+    + '<label style="font-size:11px;font-weight:600;color:var(--t3);display:block;margin-bottom:6px">סיסמה / Password</label>'
+    + '<input id="login-pass" type="password" class="search-inp" style="width:100%;padding:10px 13px" placeholder="••••••••" onkeydown="if(event.key===\'Enter\')doLogin(document.getElementById(\'login-user\').value)">'
+    + '</div>'
+    + '<button onclick="doLogin(document.getElementById(\'login-user\').value)"'
+    + ' style="width:100%;padding:13px;border-radius:10px;background:var(--navy);color:#fff;border:none;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--f);transition:opacity .15s"'
+    + ' onmouseover="this.style.opacity=\'.85\'" onmouseout="this.style.opacity=\'1\'">🔐 כניסה לאקטיב דיירקטורי</button>'
+    + '<div style="text-align:center;margin-top:16px;font-size:10px;color:var(--t3)">מצב סימולציה · כל סיסמה מתקבלת · בייצור: OAuth 2.0 / SAML 2.0</div>'
+    + '</div>';
+}
+
+/* ════════════════════════════════════════
+   PAGE: UNAUTHORIZED
+   ════════════════════════════════════════ */
+function pageUnauthorized() {
+  return '<div style="padding:80px;text-align:center">'
+    + '<div style="font-size:48px;margin-bottom:16px">🚫</div>'
+    + '<div style="font-size:20px;font-weight:700;color:var(--red);margin-bottom:8px">אין הרשאה</div>'
+    + '<div style="font-size:13px;color:var(--t3)">אין לך גישה לעמוד זה. פנה למנהל המערכת.</div>'
+    + '</div>';
+}
+
+/* ════════════════════════════════════════
+   PAGE: MY STATS (agent personal view)
+   ════════════════════════════════════════ */
+function pageMyStats() {
+  const user = S.currentUser;
+  if (!user || !user.agentId) return pageUnauthorized();
+  const ag = AGENTS.find(a => a.id === user.agentId);
+  if (!ag) return '<div style="padding:48px;text-align:center;color:var(--t3)">לא נמצאו נתוני נציג.</div>';
+
+  const sorted = [...AGENTS].sort((a,b)=>b.ct-a.ct);
+  const myRank = sorted.findIndex(a=>a.id===ag.id)+1;
+  const maxCt  = sorted[0].ct;
+  const maxRev = Math.max(...AGENTS.map(a=>a.rev));
+
+  const perfBars = [
+    {l:'שיחות ספטמבר',   v:ag.ct,         max:maxCt,                              c:'#6366f1', fmt: v => v.toLocaleString()},
+    {l:'הכנסה ($)',       v:ag.rev,        max:maxRev,                             c:'#22c55e', fmt: v => '$'+Math.round(v/1000)+'K'},
+    {l:'סגירה ישירה %',  v:ag.direct_cr,  max:Math.max(...AGENTS.map(a=>a.direct_cr)),  c:'#06b6d4', fmt: v => v+'%'},
+    {l:'סגירה עקיפה %',  v:ag.indirect_cr,max:Math.max(...AGENTS.map(a=>a.indirect_cr)),c:'#f59e0b', fmt: v => v+'%'},
+  ].map(b => {
+    const pct = Math.round((b.v / b.max) * 100);
+    return '<div class="perf-bar-wrap">'
+      + '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">'
+      + '<span style="color:var(--t2)">' + b.l + '</span>'
+      + '<span style="font-weight:700;color:' + b.c + '">' + b.fmt(b.v) + ' &nbsp;<span style="color:var(--t3);font-weight:400">(' + pct + '% מהמקסימום)</span></span>'
+      + '</div>'
+      + '<div style="height:8px;border-radius:4px;background:var(--inp);overflow:hidden">'
+      + '<div style="height:100%;width:' + pct + '%;background:' + b.c + ';border-radius:4px;transition:width .5s"></div>'
+      + '</div></div>';
+  }).join('');
+
+  return '<div class="fade" style="display:flex;flex-direction:column;gap:20px">'
+    // Profile card
+    + '<div class="card" style="padding:24px">'
+    + '<div style="display:flex;align-items:center;gap:18px">'
+    + agentAvatar(ag.av, 58)
+    + '<div style="flex:1">'
+    + '<div style="font-size:20px;font-weight:800">' + ag.name + '</div>'
+    + '<div style="margin-top:5px">' + leagueBadge(ag.league) + '</div>'
+    + '<div style="font-size:12px;color:var(--t3);margin-top:5px">' + ag.team + ' · ' + ag.role + ' · ' + ag.days + ' ימי עבודה בספטמבר</div>'
+    + '</div>'
+    + '<div style="text-align:center;padding:14px 20px;border-radius:12px;background:var(--inddim);border:1px solid var(--indb)">'
+    + '<div style="font-size:40px;font-weight:900;color:var(--indl);line-height:1">#' + myRank + '</div>'
+    + '<div style="font-size:10px;color:var(--t3);margin-top:4px">דירוג שיחות בצוות</div>'
+    + '</div>'
+    + '</div></div>'
+    // KPI 4-grid
+    + '<div class="grid4">'
+    + kpiCard('שיחות ספטמבר', ag.ct.toLocaleString(), 'var(--indl)', ag.days + ' ימי עבודה')
+    + kpiCard('הכנסה חודשית', '$' + Math.round(ag.rev/1000) + 'K', 'var(--grn)', ag.bk + ' הזמנות')
+    + kpiCard('סגירה ישירה', ag.direct_cr + '%', '#6366f1', 'שיחה → הזמנה')
+    + kpiCard('סגירה עקיפה', ag.indirect_cr + '%', '#06b6d4', 'סגירה לאחר שיחה')
+    + '</div>'
+    // Performance bars
+    + '<div class="card" style="padding:22px">'
+    + '<div class="card-title" style="margin-bottom:16px">ביצועים יחסיים לצוות</div>'
+    + perfBars
+    + '</div>'
+    // Two-column detail
+    + '<div class="grid2">'
+    + '<div class="card" style="padding:20px"><div class="card-title" style="margin-bottom:14px">📞 נתוני שיחות</div>'
+    + [
+        {l:'ממוצע שיחות ליום', v: (ag.ct/ag.days).toFixed(1)},
+        {l:'משך שיחה ממוצע',  v: Math.floor(ag.avg_dur/60)+':'+(ag.avg_dur%60+'').padStart(2,'0') + ' דק\''},
+        {l:'המתנה ממוצעת',    v: ag.wait + ' שניות'},
+        {l:'שיחות אפריל',     v: ag.apr > 0 ? ag.apr.toLocaleString() : 'N/A (חדש)'},
+      ].map(r => '<div class="sec-kv"><span style="color:var(--t2)">' + r.l + '</span><span style="font-weight:700">' + r.v + '</span></div>').join('')
+    + '</div>'
+    + '<div class="card" style="padding:20px"><div class="card-title" style="margin-bottom:14px">💰 נתוני מכירות</div>'
+    + [
+        {l:'סה"כ הזמנות',   v: ag.bk,                                                      c:'var(--grn)'},
+        {l:'ממוצע להזמנה',  v: '$' + (ag.bk > 0 ? Math.round(ag.rev/ag.bk).toLocaleString() : '—'), c:'var(--grn)'},
+        {l:'סגירה ישירה %', v: ag.direct_cr + '%',  c:'#6366f1'},
+        {l:'סגירה עקיפה %', v: ag.indirect_cr + '%', c:'#06b6d4'},
+      ].map(r => '<div class="sec-kv"><span style="color:var(--t2)">' + r.l + '</span><span style="font-weight:700;color:' + r.c + '">' + r.v + '</span></div>').join('')
+    + '</div>'
+    + '</div>'
+    + '</div>';
+}
+
+/* ════════════════════════════════════════
+   PAGE: ADMIN — ניהול משתמשים
+   ════════════════════════════════════════ */
+function pageAdmin() {
+  if (S.currentUser?.role !== 'admin') return pageUnauthorized();
+  const roleColor = r => r==='admin'?{bg:'rgba(220,38,38,.1)',c:'#dc2626',brd:'rgba(220,38,38,.3)'}
+                       : r==='manager'?{bg:'rgba(99,102,241,.1)',c:'#4f46e5',brd:'rgba(99,102,241,.3)'}
+                       : {bg:'rgba(22,163,74,.1)',c:'#16a34a',brd:'rgba(22,163,74,.3)'};
+  const roleLabel = r => r==='admin'?'מנהל מערכת':r==='manager'?'מנהל':'נציג';
+
+  const rows = USERS.map(u => {
+    const rc = roleColor(u.role);
+    const isSelf = u.id === S.currentUser.id;
+    return '<tr>'
+      + '<td>' + agentAvatar(u.av, 30) + '</td>'
+      + '<td style="font-weight:600">' + u.name + (isSelf ? ' <span style="font-size:10px;color:var(--t3)">(אתה)</span>' : '') + '</td>'
+      + '<td style="color:var(--t3);font-size:11px;font-family:monospace">' + u.email + '</td>'
+      + '<td>'
+      + (isSelf ? '<span class="role-chip" style="background:' + rc.bg + ';color:' + rc.c + ';border:1px solid ' + rc.brd + '">' + roleLabel(u.role) + '</span>'
+          : '<select onchange="changeUserRole(\'' + u.id + '\',this.value)" style="padding:4px 8px;border-radius:6px;font-size:12px;border:1px solid ' + rc.brd + ';color:' + rc.c + ';background:' + rc.bg + ';font-family:var(--f)">'
+          + '<option value="admin"' + (u.role==='admin'?' selected':'') + '>מנהל מערכת</option>'
+          + '<option value="manager"' + (u.role==='manager'?' selected':'') + '>מנהל</option>'
+          + '<option value="agent"' + (u.role==='agent'?' selected':'') + '>נציג</option>'
+          + '</select>')
+      + '</td>'
+      + '<td><span style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:12px;background:' + (u.active?'var(--grnbg)':'var(--redbg)') + ';color:' + (u.active?'var(--grn)':'var(--red)') + ';border:1px solid ' + (u.active?'var(--grnb)':'var(--redb)') + '">' + (u.active?'✓ פעיל':'✗ מושהה') + '</span></td>'
+      + '<td>'
+      + (!isSelf ? '<button onclick="toggleUserActive(\'' + u.id + '\')" class="btn-ghost" style="font-size:11px;padding:4px 10px">' + (u.active?'השהה':'הפעל') + '</button>' : '')
+      + '</td>'
+      + '</tr>';
+  }).join('');
+
+  const active = USERS.filter(u=>u.active).length;
+  const admins = USERS.filter(u=>u.role==='admin').length;
+  const mgrs   = USERS.filter(u=>u.role==='manager').length;
+  const agnts  = USERS.filter(u=>u.role==='agent').length;
+
+  return '<div class="fade">'
+    + '<div style="background:var(--redbg);border:1px solid var(--redb);border-radius:10px;padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:10px">'
+    + '<span>🔴</span><span style="font-size:12px;color:var(--red);font-weight:500">גישה לעמוד זה מוגבלת למנהלי מערכת בלבד. שינוי תפקיד משפיע על הרשאות גישה באופן מיידי.</span>'
+    + '</div>'
+    + '<div class="grid4 mb20">'
+    + kpiCard('משתמשים פעילים', active + ' / ' + USERS.length, 'var(--grn)', 'מחוברים ל-Active Directory')
+    + kpiCard('מנהלי מערכת', admins.toString(), 'var(--red)', 'גישה מלאה לכל הנתונים')
+    + kpiCard('מנהלים', mgrs.toString(), 'var(--ind)', 'גישה לכל הנציגים')
+    + kpiCard('נציגים', agnts.toString(), 'var(--t2)', 'גישה לנתונים אישיים בלבד')
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="card-head" style="display:flex;align-items:center;justify-content:space-between">'
+    + '<div><div class="card-title">⚙️ ניהול משתמשים</div><div class="card-sub">סנכרון מ-Active Directory · שינוי תפקיד מיידי</div></div>'
+    + '<button class="btn" style="background:var(--inddim);color:var(--indl);border-color:var(--indb)" onclick="toast(\'הזמנה נשלחה — המשתמש יצטרך לאשר דרך AD\',\'success\')">+ הזמן משתמש</button>'
+    + '</div>'
+    + '<div style="overflow-x:auto"><table class="adm-table"><thead><tr><th></th><th>שם</th><th>אימייל (AD)</th><th>תפקיד</th><th>סטטוס</th><th>פעולות</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table></div>'
+    + '</div></div>';
+}
+
+/* ════════════════════════════════════════
+   PAGE: SECURITY — אבטחת מידע (admin only)
+   ════════════════════════════════════════ */
+function pageSecurity() {
+  if (S.currentUser?.role !== 'admin') return pageUnauthorized();
+
+  const sessions = USERS.filter(u=>u.active).slice(0,6).map((u,i) => ({
+    user: u.name, role: u.role,
+    ip: '10.0.' + (i+1) + '.' + (50 + i*17),
+    since: new Date(Date.now() - i*1800000).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}),
+    browser: i%2===0?'Chrome 124':'Edge 123', os:'Windows 11'
+  }));
+
+  const audit = [
+    {t:'08:32', u:'Gil Hahn',       a:'כניסה למערכת',                    ip:'10.0.1.55',      ok:true},
+    {t:'08:35', u:'שובל טספאי',     a:'כניסה למערכת',                    ip:'10.0.2.12',      ok:true},
+    {t:'09:10', u:'Gil Hahn',       a:'שינוי תפקיד: לאה כחלון → מנהלת', ip:'10.0.1.55',      ok:true},
+    {t:'09:45', u:'unknown@ext.com',a:'ניסיון כניסה כושל',               ip:'185.234.12.33',  ok:false},
+    {t:'10:02', u:'unknown@ext.com',a:'ניסיון כניסה כושל (×2)',          ip:'185.234.12.33',  ok:false},
+    {t:'10:15', u:'System',         a:'IP חסום אוטומטית — 30 דקות',      ip:'185.234.12.33',  ok:true},
+    {t:'11:00', u:'עדן לחמי',       a:'כניסה למערכת',                    ip:'10.0.3.88',      ok:true},
+    {t:'11:30', u:'Gil Hahn',       a:'ייצוא Excel — כל הנתונים',        ip:'10.0.1.55',      ok:true},
+  ];
+
+  const adConfig = [
+    {l:'שרת LDAP',      v:'ldap://ad.COMPANY.co.il', s:'מחובר'},
+    {l:'דומיין',        v:'COMPANY.co.il',            s:''},
+    {l:'אימות',         v:'OAuth 2.0 + SAML 2.0',    s:'מוגדר'},
+    {l:'סנכרון',        v:'כל 15 דקות',              s:'פעיל'},
+    {l:'הצפנה',         v:'TLS 1.3',                  s:'תקף'},
+    {l:'MFA',           v:'אופציונלי',                s:''},
+  ];
+
+  return '<div class="fade" style="display:flex;flex-direction:column;gap:20px">'
+    // Alert
+    + '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:13px 18px;display:flex;align-items:center;gap:12px">'
+    + '<span style="font-size:22px">⚠️</span>'
+    + '<div><div style="font-size:13px;font-weight:600;color:var(--yel)">2 ניסיונות כניסה כושלים מכתובת IP חיצונית</div>'
+    + '<div style="font-size:11px;color:var(--t2);margin-top:2px">185.234.12.33 · חסימה אוטומטית הופעלה · הודעה נשלחה אליך</div></div>'
+    + '</div>'
+    // KPI strip
+    + '<div class="grid4">'
+    + kpiCard('משתמשים פעילים', USERS.filter(u=>u.active).length.toString(), 'var(--grn)', 'מחוברים ל-AD')
+    + kpiCard('סשנים פתוחים', sessions.length.toString(), 'var(--ind)', 'נכון לעכשיו')
+    + kpiCard('ניסיונות כושלים', '2', 'var(--yel)', 'ב-24 שעות האחרונות')
+    + kpiCard('ייצואים היום', '1', 'var(--cyn)', 'Excel exports מבוקרים')
+    + '</div>'
+    // Sessions
+    + '<div class="card"><div class="card-head"><div class="card-title">🟢 סשנים פעילים</div><div class="card-sub">משתמשים מחוברים כרגע</div></div>'
+    + '<div style="overflow-x:auto"><table><thead><tr><th>משתמש</th><th>תפקיד</th><th>כתובת IP</th><th>מאז</th><th>דפדפן</th><th>מ"ה</th></tr></thead><tbody>'
+    + sessions.map(s => '<tr>'
+        + '<td style="font-weight:600">' + s.user + '</td>'
+        + '<td><span class="role-chip" style="background:var(--inddim);color:var(--indl);border:1px solid var(--indb)">' + s.role + '</span></td>'
+        + '<td style="font-size:12px;font-family:monospace;color:var(--t2)">' + s.ip + '</td>'
+        + '<td style="font-size:12px;color:var(--t2)">' + s.since + '</td>'
+        + '<td style="font-size:12px;color:var(--t3)">' + s.browser + '</td>'
+        + '<td style="font-size:12px;color:var(--t3)">' + s.os + '</td>'
+        + '</tr>').join('')
+    + '</tbody></table></div></div>'
+    // Audit log
+    + '<div class="card"><div class="card-head"><div class="card-title">📋 לוג אודיט</div><div class="card-sub">24 שעות אחרונות · כל פעולה רגישה מתועדת</div></div>'
+    + '<div style="overflow-x:auto"><table><thead><tr><th>שעה</th><th>משתמש</th><th>פעולה</th><th>IP</th><th>תוצאה</th></tr></thead><tbody>'
+    + audit.map(l => '<tr>'
+        + '<td style="font-size:12px;font-family:monospace;color:var(--t3)">' + l.t + '</td>'
+        + '<td style="font-weight:600;font-size:12px">' + l.u + '</td>'
+        + '<td style="font-size:12px;color:var(--t2)">' + l.a + '</td>'
+        + '<td style="font-size:12px;font-family:monospace;color:var(--t3)">' + l.ip + '</td>'
+        + '<td><span style="font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;background:' + (l.ok?'var(--grnbg)':'var(--redbg)') + ';color:' + (l.ok?'var(--grn)':'var(--red)') + ';border:1px solid ' + (l.ok?'var(--grnb)':'var(--redb)') + '">' + (l.ok?'✓ הצלחה':'✗ נכשל') + '</span></td>'
+        + '</tr>').join('')
+    + '</tbody></table></div></div>'
+    // AD config
+    + '<div class="card" style="padding:22px"><div class="card-title" style="margin-bottom:16px">🏢 חיבור Active Directory</div>'
+    + adConfig.map(r => '<div class="sec-kv"><span style="color:var(--t2)">' + r.l + '</span><div style="display:flex;align-items:center;gap:10px"><span style="color:var(--t1);font-family:monospace;font-size:12px">' + r.v + '</span>' + (r.s ? '<span class="role-chip" style="background:var(--grnbg);color:var(--grn);border:1px solid var(--grnb)">' + r.s + '</span>' : '') + '</div></div>').join('')
+    + '</div>'
+    + '</div>';
+}
+
+/* ════════════════════════════════════════
+   PAGE: SIDEBAR
+   ════════════════════════════════════════ */
+function getRoleNav() {
+  const role = S.currentUser?.role || 'admin';
+  const nav = [];
+  if (role === 'agent') {
+    nav.push({g:'הנציג שלי', items:[
+      {h:'mystats', icon:'👤', label:'הביצועים שלי', desc:'נתונים אישיים'},
+    ]});
+  } else {
+    nav.push({g:'דשבורדים', items:[
+      {h:'agent',     icon:'🔥', label:'רשימה חמה',  desc:'תצוגת נציג'},
+      {h:'manager',   icon:'📊', label:'ביצועים',    desc:'תצוגת מנהל'},
+      {h:'executive', icon:'💰', label:'הכנסות',     desc:'תצוגת הנהלה'},
+    ]});
+    nav.push({g:'נתונים', items:[
+      {h:'leads', icon:'👥', label:'כל הלידים', desc:'מאגר לידים'},
+    ]});
+    if (role === 'admin') {
+      nav.push({g:'ניהול', items:[
+        {h:'admin',    icon:'⚙️',  label:'ניהול משתמשים', desc:'תפקידים והרשאות'},
+        {h:'security', icon:'🔒',  label:'אבטחת מידע',   desc:'סשנים ואודיט'},
+      ]});
+    }
+  }
+  return nav;
+}
+
+function renderSidebar() {
+  const base = S.page.split('/')[0];
+  const u = S.currentUser;
+  let nav='';
+  getRoleNav().forEach(g=>{
+    nav+=`<div class="sb-group">${g.g}</div>`;
+    g.items.forEach(it=>{
+      const active=base===it.h;
+      nav+=`<div class="nav-item${active?' active':''}" data-nav="${it.h}">
+        <span class="nav-icon">${it.icon}</span>
+        <div><div class="nav-label">${it.label}</div><div class="nav-desc">${it.desc}</div></div>
+      </div>`;
+    });
+  });
+  const roleLabel = u?.role==='admin'?'מנהל מערכת':u?.role==='manager'?'מנהל':'נציג';
+  const roleColor = u?.role==='admin'?'var(--red)':u?.role==='manager'?'var(--ind)':'var(--grn)';
+  return `<div class="sb-brand">
+    <div class="sb-logo-box"><img src="logo.png" alt="" onerror="this.style.display='none'"></div>
+    <div><div class="sb-name">RECLAIMS</div><div class="sb-sub">מערכת ניהול לידים</div></div>
+  </div>
+  <nav class="sb-nav">${nav}</nav>
+  <div class="sb-footer" style="flex-direction:column;align-items:flex-start;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;width:100%">
+      <div class="live-dot"></div>
+      <span style="font-size:11.5px;color:var(--t2);flex:1;font-weight:600">${u?.name||'—'}</span>
+      <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:8px;color:${roleColor};background:${roleColor}22">${roleLabel}</span>
+    </div>
+    <button onclick="doLogout()" style="font-size:10px;color:var(--t3);background:none;border:none;cursor:pointer;padding:0;text-align:right;width:100%"
+      onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--t3)'">← יציאה מהמערכת</button>
+  </div>`;
+}
+
+const PAGE_META = {
+  agent:    {icon:'🔥',title:'רשימה חמה',       sub:'לידים הדורשים פעולה מיידית'},
+  manager:  {icon:'📊',title:'ביצועים',          sub:'מדדי משפך ואנליטיקת נציגים'},
+  executive:{icon:'💰',title:'מודיעין הכנסות',  sub:'הכנסות אבודות וסקירת שחזור'},
+  leads:    {icon:'👥',title:'כל הלידים',       sub:'מאגר לידים מלא'},
+  mystats:  {icon:'👤',title:'הביצועים שלי',    sub:'נתונים אישיים — ספטמבר 2024'},
+  admin:    {icon:'⚙️',title:'ניהול משתמשים',  sub:'תפקידים, הרשאות וסנכרון AD'},
+  security: {icon:'🔒',title:'אבטחת מידע',      sub:'סשנים, לוג אודיט וחיבור AD'},
+};
+
+function renderHeader() {
+  const base = S.page.split('/')[0];
+  const m = PAGE_META[base]||{icon:'📌',title:'RECLAIMS',sub:''};
+  const u = S.currentUser;
+  const showExport = u?.role !== 'agent';
+  return `<div class="hdr-left">
+    <span class="hdr-icon">${m.icon}</span>
+    <div><div class="hdr-title">${m.title}</div><div class="hdr-sub">${m.sub}</div></div>
+  </div>
+  <div class="hdr-right">
+    ${showExport?`<button class="btn-export" onclick="exportToExcel('all')" title="הורד את כל הנתונים לאקסל">📥 ייצוא לאקסל</button><div class="hdr-divider"></div>`:''}
+    <div class="live-badge"><div class="live-dot"></div>חי</div>
+    <div class="hdr-divider"></div>
+    <div style="font-size:11px;color:var(--t2);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u?.name||''}</div>
+    <div class="avatar" title="${u?.name||''}">${u?.av||'??'}</div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: AGENT DASHBOARD
+   ════════════════════════════════════════ */
+function pageAgent() {
+  const tab = S.agentTab;
+  const hotList = S.leads
+    .filter(l=>l.action==='call_now'||(l.calls>=2&&l.bookings===0&&l.score>=60))
+    .sort((a,b)=>b.score-a.score);
+  const filtered = tab==='all'?hotList:hotList.filter(l=>l.action===tab);
+
+  const tabs=[
+    {k:'all',l:`הכל (${hotList.length})`},
+    {k:'call_now',l:`התקשר עכשיו (${hotList.filter(l=>l.action==='call_now').length})`},
+    {k:'send_whatsapp',l:`WhatsApp (${hotList.filter(l=>l.action==='send_whatsapp').length})`},
+    {k:'send_offer',l:`הצעה (${hotList.filter(l=>l.action==='send_offer').length})`},
+  ];
+
+  let rows='';
+  filtered.forEach(l=>{
+    const a=ACTIONS[l.action]||ACTIONS.wait;
+    const barColor=l.action==='call_now'?'var(--red)':l.status==='yellow'?'var(--yel)':'var(--grn)';
+    const sigTags=l.signals.slice(0,2).map(s=>`<span class="tag">${SIGNALS[s]||s}</span>`).join(' ');
+    const actionBtn=l.action!=='wait'
+      ?`<button class="btn" style="background:${a.bg};color:${a.color};border-color:${a.brd}"
+          data-action="lead-action" data-lid="${l.id}" data-type="${l.action}">${a.icon} ${a.label}</button>`
+      :'';
+    rows+=`<tr class="trow" data-nav="leads/${l.id}">
+      <td style="width:5px;padding:12px 6px 12px 14px">
+        <div style="width:3px;height:28px;border-radius:2px;background:${barColor}"></div></td>
+      <td style="padding:12px 14px">${scoreRing(l.score,42)}</td>
+      <td>
+        <div style="font-weight:600;font-size:13px">${esc(l.name)}</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:2px">${esc(l.phone)}</div>
+        <div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${sigTags}</div>
+      </td>
+      <td>${statusBadge(l.status)}</td>
+      <td style="font-size:12px;color:var(--t2);text-transform:capitalize">${l.product}</td>
+      <td style="text-align:center">
+        <span style="font-size:17px;font-weight:700;color:${l.calls>=4?'var(--red)':l.calls>=2?'var(--yel)':'var(--t1)'}">${l.calls}</span>
+      </td>
+      <td style="font-size:12px;color:var(--t2);white-space:nowrap">${timeSince(l.last)}</td>
+      <td style="padding:12px 14px" onclick="event.stopPropagation()">
+        <div style="display:flex;gap:6px;align-items:center">
+          ${actionBtn}
+          <button class="btn" style="background:rgba(0,0,0,.04);color:var(--t2);border-color:var(--brd)"
+            data-action="lead-followup" data-lid="${l.id}">✓</button>
+        </div>
+      </td>
+    </tr>`;
+  });
+
+  const tabBtns=tabs.map(t=>
+    `<button class="btn-ghost${tab===t.k?' active':''}" data-agent-tab="${t.k}">${t.l}</button>`
+  ).join('');
+
+  return `<div class="fade">
+    <div class="grid4 mb24">
+      ${kpiCard('לידים חמים היום',KPI.hot,'var(--red)','דורשים פעולה מיידית')}
+      ${kpiCard('לידים פושרים',KPI.warm,'var(--yel)','דורשים מעקב היום')}
+      ${kpiCard('שיחות היום',KPI.calls_today,'var(--indl)','בין כל הנציגים')}
+      ${kpiCard('הזמנות היום',KPI.bookings_today,'var(--grn)','אושרו היום')}
+    </div>
+    <div class="card">
+      <div class="card-head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div class="card-title">🔥 הרשימה החמה</div>
+          <div class="card-sub">ממוין לפי ניקוד AI · לחץ על שורה לפרופיל מלא</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${tabBtns}</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th style="width:5px"></th>
+            <th>ניקוד</th><th>ליד</th><th>סטטוס</th><th>מוצר</th>
+            <th style="text-align:center">שיחות</th><th>פעילות אחרונה</th><th>פעולות</th>
+          </tr></thead>
+          <tbody>${rows||`<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--t3)">אין לידים התואמים לסינון זה.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: MANAGER DASHBOARD
+   ════════════════════════════════════════ */
+function pageManager() {
+  // Period-filtered KPI
+  const pk = getPeriodKPI();
+  // Agent sort
+  const sortFn = S.agentSort==='rev'     ? (a,b)=>b.rev-a.rev
+               : S.agentSort==='direct'  ? (a,b)=>b.direct_cr-a.direct_cr
+               : S.agentSort==='indirect'? (a,b)=>b.indirect_cr-a.indirect_cr
+               :                           (a,b)=>b.ct-a.ct;
+  const agRows=[...AGENTS].sort(sortFn);
+  const sc={green:S.leads.filter(l=>l.status==='green').length,yellow:S.leads.filter(l=>l.status==='yellow').length,red:S.leads.filter(l=>l.status==='red').length};
+
+  let funnelHtml='';
+  FUNNEL.forEach((row,i)=>{
+    const fill=i===FUNNEL.length-1
+      ?'linear-gradient(90deg,#4f46e5,#818cf8)'
+      :`rgba(99,102,241,${(.25+(row.pct/100)*.55).toFixed(2)})`;
+    funnelHtml+=`<div class="funnel-row">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span style="font-weight:500">${row.stage}</span>
+        <span style="color:var(--t2)">${row.count.toLocaleString()} <span style="color:var(--t3)">${row.pct.toFixed(1)}%</span></span>
+      </div>
+      <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:${row.pct}%;background:${fill}"></div></div>
+    </div>`;
+  });
+
+  let agentRows='';
+  agRows.forEach((ag,i)=>{
+    const leagueColor = ag.league==='closer'?'var(--grn)':ag.league==='builder'?'var(--ind)':ag.league==='slow'?'var(--yel)':'var(--red)';
+    const waitColor   = ag.wait<=60?'var(--grn)':ag.wait<=120?'var(--yel)':'var(--red)';
+    const durColor    = ag.avg_dur>=300?'var(--ind)':ag.avg_dur>=200?'var(--t1)':'var(--red)';
+    const rankBg      = i===0?'rgba(245,158,11,.2)':i===1?'rgba(100,116,139,.15)':i===2?'rgba(180,83,9,.12)':'rgba(0,0,0,.06)';
+    const rankColor   = i===0?'#f59e0b':i===1?'#64748b':i===2?'#b45309':'var(--t3)';
+    const dirBar  = `<div style="height:4px;border-radius:2px;background:var(--inddim);overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.min(ag.direct_cr*5,100)}%;background:#6366f1;border-radius:2px"></div></div>`;
+    const indBar  = `<div style="height:4px;border-radius:2px;background:rgba(6,182,212,.1);overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.min(ag.indirect_cr*3,100)}%;background:#06b6d4;border-radius:2px"></div></div>`;
+    agentRows+=`<tr style="border-bottom:1px solid var(--brd);transition:background .15s"
+      onmouseover="this.style.background='var(--hover)'" onmouseout="this.style.background='transparent'">
+      <td style="text-align:center;padding:12px 10px">
+        <span style="width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+          font-size:11px;font-weight:700;background:${rankBg};color:${rankColor}">${i+1}</span>
+      </td>
+      <td style="padding:12px 10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${agentAvatar(ag.av)}
+          <div>
+            <div style="font-size:13px;font-weight:600">${ag.name}</div>
+            <div style="font-size:10px;color:var(--t3);margin-top:2px">${ag.days} ימי עבודה</div>
+          </div>
+        </div>
+      </td>
+      <td style="padding:12px 10px">${leagueBadge(ag.league)}</td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:15px;font-weight:800;color:${leagueColor}">${ag.ct.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--t3)">${ag.apr>0?'↑ '+Math.round((ag.ct-ag.apr)/ag.apr*100)+'% מאפריל':'+חדש'}</div>
+      </td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:14px;font-weight:700;color:var(--grn)">$${Math.round(ag.rev/1000)}K</div>
+        <div style="font-size:10px;color:var(--t3)">${ag.bk} הזמנות</div>
+      </td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:14px;font-weight:700;color:#6366f1">${ag.direct_cr}%</div>
+        ${dirBar}
+      </td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:14px;font-weight:700;color:#06b6d4">${ag.indirect_cr}%</div>
+        ${indBar}
+      </td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:14px;font-weight:700;color:${durColor}">${Math.floor(ag.avg_dur/60)}:${(ag.avg_dur%60+'').padStart(2,'0')}</div>
+        <div style="font-size:10px;color:var(--t3)">דקות</div>
+      </td>
+      <td style="padding:10px 10px;text-align:center">
+        <div style="font-size:13px;font-weight:700;color:${waitColor}">${ag.wait}s</div>
+        <div style="font-size:10px;color:var(--t3)">המתנה</div>
+      </td>
+    </tr>`;
+  });
+
+  // Period selector bar
+  const periodBar = `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:12px 18px">
+    <span style="font-size:12px;font-weight:600;color:var(--t2)">תצוגת תקופה:</span>
+    <div style="display:flex;gap:6px">
+      ${['week','2week','30d','month'].map(p=>{
+        const lbl={week:'שבוע','2week':'שבועיים','30d':'30 יום',month:'חודש שלם'}[p];
+        const active=S.period===p;
+        return `<button data-period="${p}" style="padding:5px 14px;border-radius:20px;border:1px solid ${active?'var(--ind)':'var(--brd)'};background:${active?'var(--inddim)':'transparent'};color:${active?'var(--indl)':'var(--t2)'};font-size:12px;font-weight:${active?700:500};cursor:pointer;font-family:var(--f);transition:all .15s">${lbl}</button>`;
+      }).join('')}
+    </div>
+    <span style="font-size:11px;color:var(--t3)">${pk.days} ימי עבודה · ${pk.calls.toLocaleString()} שיחות · ${pk.bookings.toLocaleString()} הזמנות</span>
+  </div>`;
+
+  return `<div class="fade" style="display:flex;flex-direction:column;gap:22px">
+    ${periodBar}
+
+    <div class="grid4">
+      ${kpiCard('הזמנות — '+periodLabel(),pk.bookings.toLocaleString(),'var(--grn)',pk.days+' ימי עבודה · מאומת')}
+      ${kpiCard('שיחות — '+periodLabel(),pk.calls.toLocaleString(),'var(--indl)','CDR+Queue · '+pk.days+' ימים')}
+      ${kpiCard('הכנסה ברוטו','$'+Math.round(pk.gross/1000)+'K','var(--yel)',periodLabel()+' · ספטמבר 2024')}
+      ${kpiCard('שיעור המרה',(pk.conv*100).toFixed(1)+'%','var(--cyn)','שיחות → הזמנות')}
+    </div>
+
+    <div class="grid2">
+      <div class="card" style="padding:22px">
+        <div class="card-title mb16">משפך מכירות</div>
+        ${funnelHtml}
+      </div>
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div>
+            <div class="card-title">פעילות יומית — ${periodLabel()}</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:2px">שיחות והזמנות, ${pk.days} ימים אחרונים</div>
+          </div>
+          <button class="btn-export-sm" onclick="exportToExcel('daily')">📥 ייצוא</button>
+        </div>
+        ${svgBars(pk.data.map(d=>({...d,xLabel:d.h})),['calls','bk'],['rgba(99,102,241,.8)','rgba(34,197,94,.85)'],'xLabel',195)}
+        <div style="display:flex;gap:14px;margin-top:8px;justify-content:center">
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2)"><span style="width:10px;height:10px;border-radius:2px;background:rgba(99,102,241,.8);display:inline-block"></span>שיחות</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2)"><span style="width:10px;height:10px;border-radius:2px;background:rgba(34,197,94,.85);display:inline-block"></span>הזמנות</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Type Distribution + Capacity -->
+    <div class="grid2">
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div>
+            <div class="card-title">התפלגות הזמנות לפי סוג</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:2px">מתוך ${KPI.bookings_month.toLocaleString()} הזמנות — ספטמבר 2024</div>
+          </div>
+          <button class="btn-export-sm" onclick="exportToExcel('monthly')">📥 ייצוא</button>
+        </div>
+        ${TYPE_DIST.map(t=>{
+          const pct=Math.round(t.count/KPI.bookings_month*100);
+          return `<div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+              <span style="font-weight:500;color:var(--t1)">${t.type}</span>
+              <span style="color:var(--t2)">${t.count.toLocaleString()} <span style="color:var(--t3)">${pct}%</span></span>
+            </div>
+            <div style="height:8px;border-radius:4px;background:var(--inp);overflow:hidden">
+              <div style="height:100%;width:${pct}%;background:${t.color};border-radius:4px;transition:width .4s"></div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="card" style="padding:22px">
+        <div class="card-title" style="margin-bottom:4px">ניצולת קיבולת</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:18px">ממוצע יומי vs מקסימום תיאורטי</div>
+        <div style="text-align:center;margin-bottom:16px">
+          <div style="font-size:48px;font-weight:900;color:${parseFloat(CAPACITY.util)>75?'var(--red)':parseFloat(CAPACITY.util)>50?'var(--yel)':'var(--ind)'};line-height:1">${CAPACITY.util}%</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:6px">ניצולת ממוצעת ב${periodLabel()}</div>
+        </div>
+        <div style="height:12px;border-radius:6px;background:var(--inp);overflow:hidden;margin-bottom:10px">
+          <div style="height:100%;width:${CAPACITY.util}%;background:${parseFloat(CAPACITY.util)>75?'var(--red)':parseFloat(CAPACITY.util)>50?'var(--yel)':'var(--ind)'};border-radius:6px;transition:width .5s"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3)">
+          <span>ממוצע: <strong style="color:var(--t1)">${CAPACITY.avg_daily}</strong> שיחות/יום</span>
+          <span>מקסימום: <strong style="color:var(--t1)">${CAPACITY.max_daily}</strong></span>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--brd)">
+          ${[
+            {l:'מוקד טלפוני',v:KPI.channel_cc,c:'#6366f1'},
+            {l:'אתר אינטרנט',v:KPI.channel_web,c:'#06b6d4'},
+            {l:'ערוצים אחרים',v:KPI.channel_other,c:'#f59e0b'},
+          ].map(ch=>`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+              <span style="color:var(--t2)">${ch.l}</span>
+              <span style="font-weight:700;color:${ch.c}">${ch.v.toLocaleString()}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Distribution (Base44-style) -->
+    <div class="card" style="padding:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div class="card-title">התפלגות ציונים</div>
+        <button class="btn-export-sm" onclick="exportToExcel('leads')">📥 ייצוא לידים</button>
+      </div>
+      <div style="font-size:11px;color:var(--t3);margin-bottom:10px">סטטוס לידים פעילים לפי ניקוד AI</div>
+      <div class="sdist-bar">
+        <div class="sdist-seg" style="width:${Math.round(sc.red/(sc.red+sc.yellow+sc.green)*100)}%;background:var(--red)"></div>
+        <div class="sdist-seg" style="width:${Math.round(sc.yellow/(sc.red+sc.yellow+sc.green)*100)}%;background:var(--yel)"></div>
+        <div class="sdist-seg" style="width:${Math.round(sc.green/(sc.red+sc.yellow+sc.green)*100)}%;background:var(--grn)"></div>
+      </div>
+      <div class="sdist-cells">
+        <div class="sdist-cell" style="background:var(--redbg);border:1px solid var(--redb)">
+          <div style="font-size:22px;font-weight:800;color:var(--red)">${sc.red}</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">🔴 בסיכון</div>
+          <div style="font-size:10px;color:var(--t3)">${Math.round(sc.red/(sc.red+sc.yellow+sc.green)*100)}%</div>
+        </div>
+        <div class="sdist-cell" style="background:var(--yelbg);border:1px solid var(--yelb)">
+          <div style="font-size:22px;font-weight:800;color:var(--yel)">${sc.yellow}</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">🟡 פושר</div>
+          <div style="font-size:10px;color:var(--t3)">${Math.round(sc.yellow/(sc.red+sc.yellow+sc.green)*100)}%</div>
+        </div>
+        <div class="sdist-cell" style="background:var(--grnbg);border:1px solid var(--grnb)">
+          <div style="font-size:22px;font-weight:800;color:var(--grn)">${sc.green}</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">🟢 פעיל</div>
+          <div style="font-size:10px;color:var(--t3)">${Math.round(sc.green/(sc.red+sc.yellow+sc.green)*100)}%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lead Stage Panel (Base44-style) -->
+    <div class="card" style="padding:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div>
+          <div class="card-title">פאנל לידים</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px">כמות לידים לפי שלב בצינור</div>
+        </div>
+        <button class="btn-export-sm" onclick="exportToExcel('leads')">📥 ייצוא</button>
+      </div>
+      ${svgBars(
+        [{xLabel:'חדש (קר)',v:KPI.cold},{xLabel:'שוחה (חם)',v:KPI.warm},{xLabel:'חם',v:KPI.hot},{xLabel:'הזמין',v:KPI.booked}],
+        ['v'],['rgba(99,102,241,.75)'],'xLabel',160
+      )}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">טבלת ליג — נציגים</div>
+          <div class="card-sub">אוגוסט–ספטמבר 2024 · מבוסס נתוני Reshetkol אמיתיים · ממוין לפי נפח שיחות</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${['closer','builder','slow','poor'].map(l=>{const lg=LEAGUES[l];return`<span style="font-size:10px;font-weight:600;padding:3px 9px;border-radius:12px;background:${lg.bg};color:${lg.color};border:1px solid ${lg.brd}">${lg.label}</span>`}).join('')}
+          <button class="btn-export-sm" onclick="exportToExcel('agents')">📥 ייצוא</button>
+        </div>
+      </div>
+      <!-- Agent sort tabs -->
+      <div style="display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--brd);background:var(--inp)">
+        <span style="font-size:11px;color:var(--t3);align-self:center;margin-left:6px">מיון לפי:</span>
+        ${[['calls','שיחות'],['rev','הכנסה'],['direct','סגירה ישירה %'],['indirect','סגירה עקיפה %']].map(([k,lbl])=>{
+          const a=S.agentSort===k;
+          return `<button data-agent-sort="${k}" style="padding:4px 12px;border-radius:16px;border:1px solid ${a?'var(--ind)':'var(--brd)'};background:${a?'var(--inddim)':'transparent'};color:${a?'var(--indl)':'var(--t2)'};font-size:11px;font-weight:${a?700:500};cursor:pointer;font-family:var(--f);transition:all .15s">${lbl}</button>`;
+        }).join('')}
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th style="text-align:center">#</th>
+            <th>נציג</th>
+            <th>סיווג</th>
+            <th style="text-align:center">שיחות</th>
+            <th style="text-align:center">הכנסה / הזמנות</th>
+            <th style="text-align:center">סגירה ישירה</th>
+            <th style="text-align:center">סגירה עקיפה</th>
+            <th style="text-align:center">משך ממוצע</th>
+            <th style="text-align:center">המתנה</th>
+          </tr></thead>
+          <tbody>${agentRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Runs (Base44-style processing history) -->
+    <div class="card" style="overflow:hidden">
+      <div class="card-head" style="padding:18px 20px 14px">
+        <div>
+          <div class="card-title">ריצות עיבוד אחרונות</div>
+          <div class="card-sub">${RECENT_RUNS.length} ריצות · כל יום עבודה = טעינה אוטומטית של CDR+Queue+Sales</div>
+        </div>
+        <button class="btn-export-sm" onclick="exportToExcel('runs')">📥 ייצוא</button>
+      </div>
+      <div class="run-row" style="background:var(--inp);font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.08em;text-transform:uppercase">
+        <div class="run-cell">תאריך</div><div class="run-cell">סטטוס</div>
+        <div class="run-cell" style="text-align:center">שיחות</div>
+        <div class="run-cell" style="text-align:center">הזמנות</div>
+        <div class="run-cell" style="text-align:center">לידים נוצרו</div>
+        <div class="run-cell" style="text-align:center">לידים עודכנו</div>
+      </div>
+      ${RECENT_RUNS.map(r=>`
+      <div class="run-row">
+        <div class="run-cell" style="font-weight:600;color:var(--t1)">${r.date}</div>
+        <div class="run-cell"><span class="run-badge" style="background:var(--grnbg);color:var(--grn);border:1px solid var(--grnb)">✅ הושלם</span></div>
+        <div class="run-cell" style="text-align:center;font-weight:700">${r.calls.toLocaleString()}</div>
+        <div class="run-cell" style="text-align:center;font-weight:700;color:var(--ind)">${r.bookings}</div>
+        <div class="run-cell" style="text-align:center;color:var(--t2)">${r.created}</div>
+        <div class="run-cell" style="text-align:center;color:var(--t2)">${r.updated}</div>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: EXECUTIVE DASHBOARD
+   ════════════════════════════════════════ */
+function pageExecutive() {
+  const topAgents=[...AGENTS].sort((a,b)=>b.ct-a.ct).slice(0,5);
+  const maxRev=topAgents[0].rev;
+  const recRate=((KPI.recovered/KPI.recoverable)*100).toFixed(1);
+
+  const topAgHtml=topAgents.map((ag,i)=>`
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:18px;font-size:12px;font-weight:700;text-align:right;color:${i===0?'#f59e0b':'var(--t3)'}">${i+1}</div>
+      ${agentAvatar(ag.av,30)}
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ag.name}</div>
+        <div style="margin-top:4px;height:4px;border-radius:2px;background:rgba(0,0,0,.07);overflow:hidden">
+          <div style="height:100%;width:${((ag.rev/maxRev)*100).toFixed(0)}%;background:linear-gradient(90deg,#4f46e5,#818cf8);border-radius:2px"></div>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--grn);white-space:nowrap">$${(ag.rev/1000).toFixed(1)}K</div>
+    </div>`).join('');
+
+  return `<div class="fade" style="display:flex;flex-direction:column;gap:22px">
+    <div class="grid4">
+      ${[
+        {l:'הכנסה ברוטו כוללת',      v:`$${(KPI.total_gross/1000).toFixed(0)}K`, c:'var(--grn)', s:'ספטמבר 2024 · 3,255 הזמנות'},
+        {l:'הכנסת מוקד טלפוני',     v:`$${(KPI.channel_cc*2165/1000).toFixed(0)}K`, c:'var(--ind)', s:'1,441 הזמנות דרך המוקד'},
+        {l:'התאמת שיחות→מכירות',   v:`$${(KPI.recovered/1000).toFixed(0)}K`,   c:'var(--yel)', s:'222 לידים עם שיחה + הזמנה'},
+        {l:'ROI שחזור',             v:`${KPI.roi}×`,                            c:'var(--indl)',s:'תשואה על מאמץ מעקב'},
+      ].map(m=>`<div style="background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:22px 24px;border-top:2px solid ${m.c}">
+        <div style="font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.1em;text-transform:uppercase">${m.l}</div>
+        <div style="font-size:32px;font-weight:900;color:${m.c};margin:9px 0 5px;line-height:1">${m.v}</div>
+        <div style="font-size:11px;color:var(--t2)">${m.s}</div>
+      </div>`).join('')}
+    </div>
+
+    <div class="grid4">
+      ${kpiCard('שיעור התאמת שיחות',(KPI.call_match_rate*100).toFixed(1)+'%','var(--indl)','הזמנות עם רשומת שיחה')}
+      ${kpiCard('שיעור המרה',(KPI.conv*100).toFixed(1)+'%','var(--grn)','שיחות → הזמנות (ספטמבר)')}
+      ${kpiCard('משך שיחה ממוצע',(KPI.avg_duration_sec/60).toFixed(1)+'m','var(--yel)','ממוצע 282 שניות')}
+      ${kpiCard('מתקשרים ייחודיים',KPI.unique_callers.toLocaleString(),'var(--cyn)','ספטמבר 2024')}
+</div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div class="card-title">הכנסות: אבוד מול שוחזר</div>
+          <button class="btn-export-sm" onclick="exportToExcel('monthly')">📥 ייצוא</button>
+        </div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:14px">מגמה ינואר–ספטמבר 2024</div>
+        ${svgBars(MONTHLY.map(d=>({...d,xLabel:d.m})),['lost','rec'],['rgba(239,68,68,.75)','rgba(34,197,94,.85)'],'xLabel',230)}
+        <div style="display:flex;gap:14px;margin-top:8px;justify-content:center">
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2)"><span style="width:10px;height:10px;border-radius:2px;background:rgba(239,68,68,.75);display:inline-block"></span>אבוד</span>
+          <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2)"><span style="width:10px;height:10px;border-radius:2px;background:rgba(34,197,94,.85);display:inline-block"></span>שוחזר</span>
+        </div>
+      </div>
+      <div class="card" style="padding:22px">
+        <div class="card-title" style="margin-bottom:4px">נציגים מובילים</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:18px">לפי הכנסה החודש</div>
+        <div style="display:flex;flex-direction:column;gap:14px">${topAgHtml}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:22px">
+      <div class="card-title" style="margin-bottom:4px">נפח לידים חודשי</div>
+      <div style="font-size:11px;color:var(--t3);margin-bottom:14px">סה"כ לידים שנכנסו לצינור</div>
+      ${svgLine(MONTHLY.map(d=>({...d,xLabel:d.m})),'leads','#6366f1','xLabel',185)}
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: LEADS LIST
+   ════════════════════════════════════════ */
+function pageLeads() {
+  const {leadsSearch:q, leadsStatus:sf, leadsStage:stf, leadsSort:sort} = S;
+  const filtered = S.leads
+    .filter(l=>{
+      if(sf!=='all'&&l.status!==sf) return false;
+      if(stf!=='all'&&l.stage!==stf) return false;
+      if(q){const lq=q.toLowerCase();return l.name.toLowerCase().includes(lq)||l.phone.includes(lq)||l.email.toLowerCase().includes(lq);}
+      return true;
+    })
+    .sort((a,b)=>sort==='score'?b.score-a.score:sort==='calls'?b.calls-a.calls:new Date(b.last)-new Date(a.last));
+
+  const statusBtns=['all','red','yellow','green'].map(s=>
+    `<button class="btn-ghost${sf===s?' active':''}" data-leads-status="${s}">
+      ${s==='all'?'כל הסטטוסים':s==='red'?'🔴 בסיכון':s==='yellow'?'🟡 פושר':'🟢 פעיל'}
+    </button>`).join('');
+
+  const stageLabels={all:'הכל',hot:'חם',warm:'פושר',cold:'קר',booked:'הוזמן'};
+  const stageBtns=['all','hot','warm','cold','booked'].map(s=>
+    `<button class="btn-ghost${stf===s?' active':''}" data-leads-stage="${s}">
+      ${stageLabels[s]||s}
+    </button>`).join('');
+
+  let rows='';
+  filtered.forEach(l=>{
+    const a=ACTIONS[l.action]||ACTIONS.wait;
+    rows+=`<tr class="trow" data-nav="leads/${l.id}">
+      <td>${scoreRing(l.score,38)}</td>
+      <td>
+        <div style="font-weight:600;font-size:13px">${esc(l.name)}</div>
+        <div style="font-size:11px;color:var(--t3);text-transform:capitalize;margin-top:2px">${l.product}</div>
+      </td>
+      <td>
+        <div style="font-size:12px;color:var(--t2)">${esc(l.phone)}</div>
+        <div style="font-size:11px;color:var(--t3);margin-top:2px">${esc(l.email)}</div>
+      </td>
+      <td>${statusBadge(l.status)}</td>
+      <td style="font-size:12px;color:var(--t2);text-transform:capitalize">${l.stage}</td>
+      <td style="font-weight:700;font-size:15px;color:${l.calls>=4?'var(--red)':'var(--t1)'}">${l.calls}</td>
+      <td style="font-weight:${l.value>0?700:400};color:${l.value>0?'var(--grn)':'var(--t3)'}">
+        ${l.value>0?'$'+l.value.toLocaleString():'—'}
+      </td>
+      <td style="font-size:12px;color:var(--t2);white-space:nowrap">${timeSince(l.last)}</td>
+      <td><span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;color:${a.color};background:${a.bg}">${a.icon} ${a.label}</span></td>
+    </tr>`;
+  });
+
+  return `<div class="fade">
+    <div class="filter-row">
+      <input class="search-inp" type="text" placeholder="חיפוש שם, טלפון, אימייל..." value="${esc(q)}" data-leads-search>
+      <div class="filter-group">${statusBtns}</div>
+      <div class="filter-group">${stageBtns}</div>
+      <button class="btn-export-sm" onclick="exportToExcel('leads')" style="margin-right:auto">📥 ייצוא לאקסל</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:var(--t3)">מיון:</span>
+        <select class="sel" data-leads-sort>
+          <option value="score" ${sort==='score'?'selected':''}>ניקוד AI</option>
+          <option value="calls" ${sort==='calls'?'selected':''}>שיחות</option>
+          <option value="activity" ${sort==='activity'?'selected':''}>פעילות אחרונה</option>
+        </select>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--t3);margin-bottom:12px">
+      מציג <strong style="color:var(--t1)">${filtered.length}</strong> מתוך ${S.leads.length} לידים
+    </div>
+    <div class="card" style="overflow:hidden">
+      <table>
+        <thead><tr><th>ניקוד</th><th>ליד</th><th>איש קשר</th><th>סטטוס</th><th>שלב</th><th>שיחות</th><th>שווי</th><th>פעילות אחרונה</th><th>פעולה הבאה</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--t3)">אין לידים התואמים לקריטריונים שלך.</td></tr>`}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   PAGE: LEAD DETAIL
+   ════════════════════════════════════════ */
+function pageLeadDetail(id) {
+  const l = S.leads.find(x=>x.id===id);
+  if (!l) return `<div style="padding:48px;text-align:center;color:var(--t3)">ליד לא נמצא. <button onclick="navigate('leads')" style="color:var(--indl);background:none;border:none;cursor:pointer;font-size:14px;margin-right:8px">← חזרה</button></div>`;
+
+  const agent = AGENTS.find(a=>a.id===l.agent);
+  const timeline = TIMELINES[id]||[];
+  const action = ACTIONS[l.action]||ACTIONS.wait;
+
+  const initials = l.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+  const sigTags = l.signals.map(s=>`<span class="tag">${SIGNALS[s]||s}</span>`).join(' ');
+
+  const scoreBreakdown=[
+    {label:'עדכניות',      pct:l.score>=70?88:55,  color:'#6366f1'},
+    {label:'נפח שיחות',   pct:Math.min(l.calls*18,95), color:'#06b6d4'},
+    {label:'התאמת מוצר',  pct:l.product==='organized'?82:65, color:'#f59e0b'},
+    {label:'כוונת רכישה', pct:l.signals.includes('urgent')?90:l.signals.includes('price_sensitive')?70:55, color:'#22c55e'},
+  ];
+
+  const tlIcons={call:'📞',booking:'🎫',visit:'👁️',message:'💬'};
+  const tlColors={
+    call:   {bg:'rgba(99,102,241,.1)',brd:'rgba(99,102,241,.25)'},
+    booking:{bg:'rgba(34,197,94,.1)', brd:'rgba(34,197,94,.25)'},
+    visit:  {bg:'rgba(6,182,212,.1)', brd:'rgba(6,182,212,.25)'},
+    message:{bg:'rgba(245,158,11,.1)',brd:'rgba(245,158,11,.25)'},
+  };
+
+  let tlHtml='';
+  if (timeline.length>0) {
+    timeline.forEach(ev=>{
+      const tc=tlColors[ev.type]||tlColors.visit;
+      let meta='';
+      if(ev.type==='call') meta=`<div class="tl-meta">🕐 ${fmtDur(ev.dur)} &nbsp;·&nbsp; 👤 ${ev.agent} &nbsp;·&nbsp; <span style="color:${ev.sent>=.7?'var(--grn)':ev.sent>=.5?'var(--yel)':'var(--red)'}">סנטימנט: ${(ev.sent*100).toFixed(0)}%</span></div>`;
+      if(ev.type==='booking') meta=`<div class="tl-meta">${ev.product} · ${ev.pax} נוסעים · <span style="color:var(--grn);font-weight:600">$${ev.price?.toLocaleString()}</span></div>`;
+      if(ev.type==='visit') meta=`<div class="tl-meta">📄 ${esc(ev.page)} <span style="color:var(--t3);margin-right:8px">${ev.time?Math.floor(ev.time/60)+'m '+ev.time%60+'s בדף':''}</span></div>`;
+      if(ev.type==='message'&&ev.text) meta=`<div class="tl-quote">"${esc(ev.text)}"</div>`;
+      const callDir=ev.dir==='Inbound'?'שיחה נכנסת':ev.dir==='Outbound'?'שיחה יוצאת':'שיחה';
+      tlHtml+=`<div class="tl-item">
+        <div class="tl-icon" style="background:${tc.bg};border:1px solid ${tc.brd}">${tlIcons[ev.type]||'•'}</div>
+        <div class="tl-body">
+          <div class="tl-head">
+            <span class="tl-name">${ev.type==='call'?callDir:ev.type==='booking'?'הזמנה נוצרה':ev.type==='visit'?'ביקור באתר':'הודעה'}</span>
+            <span class="tl-dt">${fmtDT(ev.dt)}</span>
+          </div>
+          ${meta}
+        </div>
+      </div>`;
+    });
+  } else {
+    tlHtml=`<div style="padding:30px 20px;text-align:center;color:var(--t3)">אין אירועי ציר זמן עדיין לליד זה.</div>`;
+  }
+
+  const sbHtml=scoreBreakdown.map(item=>`
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:12px;color:var(--t2)">${item.label}</span>
+        <span style="font-size:12px;font-weight:600;color:${item.color}">${item.pct}%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${item.pct}%;background:${item.color}"></div></div>
+    </div>`).join('');
+
+  const qBtns=[
+    {l:'📞 התקשר לליד',      t:'call',      c:'#ef4444'},
+    {l:'💬 שלח WhatsApp',    t:'whatsapp',  c:'#25d366'},
+    {l:'📧 שלח הצעה במייל',  t:'offer',     c:'#818cf8'},
+    {l:'✅ סמן מעקב',        t:'followup',  c:'#06b6d4'},
+    {l:'🚫 סמן כאבוד',       t:'lost',      c:'#64748b'},
+  ].map(b=>`<button class="qbtn" style="color:${b.c};border-color:${b.c}28;background:${b.c}12"
+    onmouseover="this.style.background='${b.c}22'" onmouseout="this.style.background='${b.c}12'"
+    data-action="detail-action" data-lid="${l.id}" data-type="${b.t}">${b.l}</button>`).join('');
+
+  return `<div class="fade">
+    <button onclick="navigate('leads')" style="display:flex;align-items:center;gap:6px;color:var(--t2);background:none;border:none;cursor:pointer;font-size:13px;margin-bottom:20px;padding:0"
+      onmouseover="this.style.color='var(--t1)'" onmouseout="this.style.color='var(--t2)'">← כל הלידים</button>
+
+    <div style="display:grid;grid-template-columns:1fr 316px;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:18px">
+
+        <!-- Header Card -->
+        <div class="card" style="padding:22px 26px">
+          <div style="display:flex;align-items:flex-start;gap:18px">
+            <div style="width:54px;height:54px;border-radius:13px;flex-shrink:0;
+              background:linear-gradient(135deg,#1d3557,#2d5082);display:flex;align-items:center;
+              justify-content:center;font-size:19px;font-weight:800;color:#fff">${initials}</div>
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+                <h1 style="font-size:20px;font-weight:800;margin:0">${esc(l.name)}</h1>
+                ${statusBadge(l.status)}
+                <span class="badge" style="background:rgba(6,182,212,.1);color:var(--cyn);border:1px solid rgba(6,182,212,.3);text-transform:capitalize">${l.stage}</span>
+              </div>
+              <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--t2)">
+                <span>📞 ${esc(l.phone)}</span>
+                <span>✉️ ${esc(l.email)}</span>
+                <span style="text-transform:capitalize">🏷 ${l.product}</span>
+              </div>
+              <div style="display:flex;gap:5px;margin-top:9px;flex-wrap:wrap">${sigTags}</div>
+            </div>
+            ${scoreRing(l.score,68)}
+          </div>
+          <div class="stats-strip">
+            ${[
+              {label:'סה"כ שיחות', val:l.calls, color:l.calls>=4?'var(--red)':'var(--t1)'},
+              {label:'הזמנות',     val:l.bookings, color:l.bookings>0?'var(--grn)':'var(--t1)'},
+              {label:'הכנסה',      val:l.value>0?'$'+l.value.toLocaleString():'—', color:'var(--grn)'},
+              {label:'מזהה ליד',   val:l.id, color:'var(--t3)'},
+            ].map(s=>`<div class="stat-cell"><div class="stat-label">${s.label}</div><div class="stat-val" style="color:${s.color}">${s.val}</div></div>`).join('')}
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="card">
+          <div class="card-head"><div class="card-title">ציר זמן פעילות</div><div class="card-sub">היסטוריית אינטראקציות מלאה</div></div>
+          ${tlHtml}
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+
+        <!-- Next Best Action -->
+        <div style="background:${action.bg};border:1px solid ${action.brd};border-radius:14px;padding:20px">
+          <div style="font-size:11px;font-weight:600;color:${action.color};text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">המלצת AI</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="font-size:26px">${action.icon}</span>
+            <span style="font-size:17px;font-weight:800;color:${action.color}">${action.label}</span>
+          </div>
+          <button style="width:100%;padding:10px;border-radius:8px;background:${action.color};color:#fff;
+            font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:var(--f)"
+            data-action="detail-action" data-lid="${l.id}" data-type="${l.action==='call_now'?'call':l.action==='send_whatsapp'?'whatsapp':'offer'}"
+            onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+            ${action.icon} ${action.label}
+          </button>
+        </div>
+
+        <!-- Score Breakdown -->
+        <div class="card" style="padding:20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div style="font-size:13px;font-weight:700">פירוט ניקוד AI</div>
+            ${scoreRing(l.score,42)}
+          </div>
+          ${sbHtml}
+        </div>
+
+        <!-- Assigned Agent -->
+        ${agent?`<div class="card" style="padding:18px">
+          <div style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">נציג מוקצה</div>
+          <div style="display:flex;align-items:center;gap:12px">
+            ${agentAvatar(agent.av,38)}
+            <div>
+              <div style="font-size:14px;font-weight:700">${agent.name}</div>
+              <div style="font-size:11px;color:var(--t3);margin-top:1px">${agent.team} · ${agent.role}</div>
+              <div style="margin-top:6px">${leagueBadge(agent.league)}</div>
+            </div>
+          </div>
+        </div>`:''}
+
+        <!-- Quick Actions -->
+        <div class="card" style="padding:18px">
+          <div style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px">פעולות מהירות</div>
+          <div style="display:flex;flex-direction:column;gap:7px">${qBtns}</div>
+        </div>
+
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ════════════════════════════════════════
+   ROUTER & RENDER
+   ════════════════════════════════════════ */
+function navigate(hash) {
+  S.page = hash;
+  location.hash = hash;
+  renderAll();
+}
+
+function renderAll() {
+  const overlay = document.getElementById('login-overlay');
+  if (!S.currentUser) {
+    overlay.innerHTML = pageLogin();
+    overlay.classList.add('show');
+    document.getElementById('app').style.display = 'none';
+    return;
+  }
+  overlay.classList.remove('show');
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('sidebar').innerHTML = renderSidebar();
+  document.getElementById('header').innerHTML  = renderHeader();
+  renderContent();
+}
+
+function renderContent() {
+  if (!S.currentUser) { renderAll(); return; }
+  const parts = S.page.split('/');
+  const base  = parts[0];
+  const param = parts[1];
+  const role  = S.currentUser.role;
+  let html = '';
+  // Agent-only route
+  if (base==='mystats')            html = pageMyStats();
+  // Admin-only routes
+  else if (base==='admin')         html = pageAdmin();
+  else if (base==='security')      html = pageSecurity();
+  // Shared routes (admin + manager only)
+  else if (base==='agent')         html = (role==='agent') ? pageMyStats() : pageAgent();
+  else if (base==='manager')       html = (role==='agent') ? pageUnauthorized() : pageManager();
+  else if (base==='executive')     html = (role==='agent') ? pageUnauthorized() : pageExecutive();
+  else if (base==='leads' && param)html = (role==='agent') ? pageUnauthorized() : pageLeadDetail(param);
+  else if (base==='leads')         html = (role==='agent') ? pageUnauthorized() : pageLeads();
+  else html = (role==='agent') ? pageMyStats() : pageAgent();
+  document.getElementById('content').innerHTML = html;
+  attachListeners();
+}
+
+function attachListeners() {
+  // Search input (leads)
+  const si = document.querySelector('[data-leads-search]');
+  if (si) {
+    si.addEventListener('input', e=>{ S.leadsSearch=e.target.value; renderContent(); });
+    si.addEventListener('keydown', e=>{ if(e.key==='Escape'){S.leadsSearch='';renderContent();} });
+  }
+  // Sort select
+  const sl = document.querySelector('[data-leads-sort]');
+  if (sl) sl.addEventListener('change', e=>{ S.leadsSort=e.target.value; renderContent(); });
+}
+
+/* ════════════════════════════════════════
+   GLOBAL CLICK DELEGATION
+   ════════════════════════════════════════ */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-nav]');
+  if (t && !e.target.closest('[data-action]')) { navigate(t.dataset.nav); return; }
+
+  const agTab = e.target.closest('[data-agent-tab]');
+  if (agTab) { S.agentTab=agTab.dataset.agentTab; renderContent(); return; }
+
+  const period = e.target.closest('[data-period]');
+  if (period) { S.period=period.dataset.period; renderContent(); return; }
+
+  const agSort = e.target.closest('[data-agent-sort]');
+  if (agSort) { S.agentSort=agSort.dataset.agentSort; renderContent(); return; }
+
+  const lstSt = e.target.closest('[data-leads-status]');
+  if (lstSt) { S.leadsStatus=lstSt.dataset.leadsStatus; renderContent(); return; }
+
+  const lstStg = e.target.closest('[data-leads-stage]');
+  if (lstStg) { S.leadsStage=lstStg.dataset.leadsStage; renderContent(); return; }
+
+  const act = e.target.closest('[data-action]');
+  if (act) {
+    e.stopPropagation();
+    const lid=act.dataset.lid, type=act.dataset.type, action=act.dataset.action;
+    const lead=S.leads.find(l=>l.id===lid);
+    if (!lead) return;
+
+    if (action==='lead-action') {
+      if (type==='call_now')      toast('📞 מתקשר ל'+lead.name+'...','warn');
+      if (type==='send_whatsapp') toast('💬 WhatsApp נשלח ל'+lead.name,'success');
+      if (type==='send_offer')    toast('📧 הצעה נשלחה ל'+lead.email,'info');
+    }
+    if (action==='lead-followup') {
+      updateLead(lid,{action:'wait'}); toast('✅ סומן כמועקב','success');
+    }
+    if (action==='detail-action') {
+      if (type==='call')      toast('📞 מתקשר ל'+lead.name+'...','warn');
+      if (type==='whatsapp')  toast('💬 WhatsApp נשלח ל'+lead.name,'success');
+      if (type==='offer')     toast('📧 הצעה נשלחה ל'+lead.email,'info');
+      if (type==='followup')  { updateLead(lid,{action:'wait'}); toast('✅ מעקב הושלם','success'); }
+      if (type==='lost')      { updateLead(lid,{status:'red',stage:'cold',action:'wait'}); toast('🚫 ליד סומן כאבוד','warn'); }
+    }
+    return;
+  }
+});
+
+/* Hash change from browser back/forward */
+window.addEventListener('hashchange', ()=>{
+  S.page=(location.hash||'#agent').slice(1)||'agent';
+  renderAll();
+});
+
+/* ════════════════════════════════════════
+   RECENT RUNS — derived from last 10 active DAILY entries
+   ════════════════════════════════════════ */
+const RECENT_RUNS = DAILY.filter(d=>d.calls>0).slice(-10).reverse().map(d=>{
+  const day = d.h.split('-')[0].padStart(2,'0');
+  return { date:'2024-09-'+day, status:'success', calls:d.calls, bookings:d.bk,
+           created:Math.round(d.bk*.15), updated:d.bk-Math.round(d.bk*.15) };
+});
+
+/* ════════════════════════════════════════
+   EXCEL EXPORT  (SheetJS)
+   ════════════════════════════════════════ */
+function exportToExcel(type) {
+  if (typeof XLSX==='undefined') { toast('ספריית Excel לא נטענה — בדוק חיבור לאינטרנט','warn'); return; }
+  const wb = XLSX.utils.book_new();
+  const addSheet = (name, rows) => {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    // set RTL direction hint via sheetview (best-effort)
+    if (!ws['!sheetView']) ws['!sheetView'] = {};
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  const all = !type || type==='all';
+
+  // ── Sheet 1: KPI Summary
+  if (all||type==='kpi') addSheet('KPI', [
+    ['מדד','ערך','הערה'],
+    ['נכון ל', KPI.as_of, ''],
+    ['הזמנות החודש', KPI.bookings_month, 'מאומת 100%'],
+    ['שיחות נכנסות', KPI.calls_month, 'איחוד CDR+Queue'],
+    ['מתקשרים ייחודיים', KPI.unique_callers, 'מספרים שונים'],
+    ['הכנסה ברוטו', KPI.total_gross, 'USD'],
+    ['ממוצע להזמנה', Math.round(KPI.total_gross/KPI.bookings_month), 'USD'],
+    ['שיעור המרה', KPI.conv, 'שיחות → הזמנות'],
+    ['התאמת שיחות→מכירות', KPI.call_match_rate, 'הזמנות עם שיחה'],
+    ['ממוצע שיחות לליד', KPI.avg_calls, ''],
+    ['ממוצע ימים', KPI.avg_days, ''],
+    ['הזמנות מוקד', KPI.channel_cc, ''],
+    ['הזמנות אתר', KPI.channel_web, ''],
+    ['הזמנות אחר', KPI.channel_other, ''],
+    ['הכנסה שוחזרה', KPI.recovered, 'USD'],
+    ['פוטנציאל שחזור', KPI.recoverable, 'USD'],
+    ['ROI', KPI.roi, 'X'],
+  ]);
+
+  // ── Sheet 2: Daily
+  if (all||type==='daily') addSheet('פעילות יומית', [
+    ['תאריך','שיחות נכנסות','הזמנות'],
+    ...DAILY.map(d=>[d.h, d.calls, d.bk])
+  ]);
+
+  // ── Sheet 3: Monthly
+  if (all||type==='monthly') addSheet('מגמה חודשית', [
+    ['חודש','הכנסה אבודה (USD)','הכנסה שוחזרה (USD)','לידים'],
+    ...MONTHLY.map(d=>[d.m, d.lost, d.rec, d.leads])
+  ]);
+
+  // ── Sheet 4: Funnel
+  if (all||type==='funnel') addSheet('משפך מכירות', [
+    ['שלב','כמות','אחוז'],
+    ...FUNNEL.map(d=>[d.stage, d.count, d.pct+'%'])
+  ]);
+
+  // ── Sheet 5: Agents
+  if (all||type==='agents') addSheet('טבלת נציגים', [
+    ['שם','ליג','ימי עבודה','שיחות','שיחות אפריל','משך ממוצע (ש)','המתנה (ש)','הכנסה ($)'],
+    ...AGENTS.map(a=>[a.name, a.league, a.days, a.ct, a.apr, a.avg_dur, a.wait, a.rev])
+  ]);
+
+  // ── Sheet 6: Leads
+  if (all||type==='leads') addSheet('לידים', [
+    ['שם','טלפון','אימייל','סטטוס','שלב','ניקוד AI','שיחות','שווי ($)','ערוץ','יעד','פעולה הבאה'],
+    ...LEADS_DATA.map(l=>[l.name, l.phone, l.email, l.status, l.stage, l.score, l.calls, l.value, l.channel, l.dest, l.action])
+  ]);
+
+  // ── Sheet 7: Recent Runs
+  if (all||type==='runs') addSheet('ריצות אחרונות', [
+    ['תאריך','סטטוס','שיחות','הזמנות','לידים נוצרו','לידים עודכנו'],
+    ...RECENT_RUNS.map(r=>[r.date, r.status==='success'?'הושלם':'נכשל', r.calls, r.bookings, r.created, r.updated])
+  ]);
+
+  const fname = 'RECLAIMS_'+(type&&type!=='all'?type+'_':'')+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb, fname);
+  toast('📥 '+fname+' הורד בהצלחה','success');
+}
+
+/* ════════════════════════════════════════
+   INIT
+   ════════════════════════════════════════ */
+renderAll();
+</script>
+</body>
+</html>
